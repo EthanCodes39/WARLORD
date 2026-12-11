@@ -1,0 +1,3285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Warlord "No fear! No remorse! No mercy!"</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #050507;
+      overflow: hidden;
+      font-family: 'Courier New', Courier, monospace;
+      color: #e5e5e5;
+    }
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #181414 0%, #050507 100%);
+    }
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+    }
+    .doom-panel {
+      background: linear-gradient(180deg, #2b2626 0%, #171414 100%);
+      border: 3px solid #6e635f;
+      box-shadow: inset 0 0 0 2px #1c1919, 0 12px 35px rgba(0, 0, 0, 0.9);
+    }
+    .doom-btn {
+      background: linear-gradient(180deg, #4f1d1d 0%, #2a0c0c 100%);
+      border: 2px solid #9c3b3b;
+      color: #f5d6d6;
+      text-shadow: 2px 2px 0 #000;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      transition: transform 0.08s ease, filter 0.12s ease, border-color 0.12s ease;
+      cursor: pointer;
+      padding: 10px 18px;
+      border-radius: 4px;
+    }
+    .doom-btn:hover {
+      filter: brightness(1.25);
+      border-color: #ff6b6b;
+      transform: translateY(-1px);
+    }
+    .doom-btn:active {
+      transform: translateY(1px);
+    }
+    .doom-title {
+      color: #d92626;
+      text-shadow:
+        0 2px 0 #590000,
+        0 4px 0 #2b0000,
+        0 0 24px rgba(217, 38, 38, 0.65);
+      letter-spacing: 3px;
+    }
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.16) 3px,
+        rgba(0, 0, 0, 0.16) 4px
+      );
+      z-index: 40;
+    }
+    .touch-btn {
+      background: rgba(35, 30, 30, 0.68);
+      border: 2px solid rgba(190, 175, 170, 0.5);
+      color: #fff;
+      font-weight: bold;
+      border-radius: 10px;
+      touch-action: none;
+    }
+    .touch-btn:active {
+      background: rgba(180, 35, 35, 0.78);
+      border-color: #ff8888;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    <div class="scanlines"></div>
+
+    <!-- Top-Right Quick Controls Overlay -->
+    <div id="top-controls" class="hidden fixed top-3 right-3 z-30 flex gap-2">
+      <button id="btn-toggle-map" class="doom-btn text-xs sm:text-sm px-3 py-2" title="Toggle Tactical Auspex (Tab / M)">AUSPEX [M]</button>
+      <button id="btn-toggle-sound" class="doom-btn text-xs sm:text-sm px-3 py-2" title="Toggle Vox & Litany (N)">VOX: ON</button>
+      <button id="btn-pause" class="doom-btn text-xs sm:text-sm px-3 py-2" title="Pause (P)">PAUSE</button>
+    </div>
+
+    <!-- Title Screen Modal -->
+    <div id="title-screen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/85">
+      <div class="doom-panel max-w-2xl w-full p-6 sm:p-8 text-center rounded-md">
+        <div class="text-xs tracking-[0.25em] text-amber-400 font-bold mb-1">BLACK TEMPLARS • ETERNAL CRUSADE</div>
+        <h1 class="doom-title text-4xl sm:text-6xl font-black mb-1">WARLORD</h1>
+        <div class="text-xs sm:text-sm tracking-[0.18em] text-red-400 font-bold mb-5 italic">
+          "NO FEAR! NO REMORSE! NO MERCY!"
+        </div>
+
+        <div class="bg-black/60 border border-stone-700 p-4 rounded text-left text-xs sm:text-sm text-stone-300 space-y-1.5 mb-5">
+          <div class="text-amber-300 font-bold uppercase tracking-wider mb-1">Crusade Tactical Directives:</div>
+          <div><span class="text-red-400 font-bold">W A S D / Arrows</span> : Advance, Strafe &amp; Turn</div>
+          <div><span class="text-red-400 font-bold">SPACE</span> : Jet-Dash Evade (Brief Invulnerability)</div>
+          <div><span class="text-red-400 font-bold">Mouse / Left Click</span> : Aim &amp; Purge Heretics</div>
+          <div><span class="text-red-400 font-bold">E</span> : Open Blast Doors / Activate Altar / Secrets</div>
+          <div><span class="text-red-400 font-bold">1 - 4</span> : 1:Chainsword • 2:Boltgun • 3:Power Sword • 4:Power Fist</div>
+          <div><span class="text-red-400 font-bold">M / TAB</span> : Tactical Auspex Map &nbsp;|&nbsp; <span class="text-amber-300">DEUS</span> : Emperor's Blessing</div>
+        </div>
+
+        <div class="text-amber-200 text-xs sm:text-sm font-bold tracking-widest mb-3">SELECT CRUSADE DIFFICULTY:</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button class="doom-btn py-3 text-sm" data-diff="0">I. NEOPHYTE</button>
+          <button class="doom-btn py-3 text-sm" data-diff="1">II. INITIATE</button>
+          <button class="doom-btn py-3 text-sm" data-diff="2">III. SWORD BRETHREN</button>
+        </div>
+
+        <div class="mt-4 flex flex-col gap-2.5">
+          <button class="doom-btn w-full py-3 text-sm" id="btn-endless-mode" style="border-color: #ff4444; color: #ffcccc;">
+            ♾️ ENDLESS CRUSADE (SURVIVE INFINITE WAVES)
+          </button>
+          <button class="doom-btn w-full py-3 text-sm" id="btn-open-shop" style="border-color: #d4a359; color: #ffd27d;">
+            ⚙️ MR. GILLS' SERVITOR ARMORY (THRONES: <span id="title-thrones">0</span>)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mr. Gills' Servitor Armory Shop Modal -->
+    <div id="shop-screen" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/90">
+      <div class="doom-panel max-w-2xl w-full p-5 sm:p-6 rounded-md">
+        <div class="flex flex-col sm:flex-row items-center justify-between border-b border-stone-700 pb-3 mb-4 gap-2">
+          <div class="flex items-center gap-3">
+            <canvas id="gillsPortrait" width="64" height="64" class="border-2 border-amber-600 rounded bg-stone-950"></canvas>
+            <div class="text-left">
+              <div class="text-amber-400 font-bold text-base sm:text-lg tracking-wider">SERVITOR MR. GILLS</div>
+              <div id="gills-dialogue" class="text-xs text-stone-300 italic">"++ BZZT... THRONES FOR RELICS, LORD TEMPLAR. ++"</div>
+            </div>
+          </div>
+          <div class="bg-black/70 border border-amber-500/70 px-3 py-2 rounded text-amber-300 font-bold text-sm">
+            💰 THRONES: <span id="shop-thrones">0</span>
+          </div>
+        </div>
+
+        <div id="shop-items" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 max-h-[55vh] overflow-y-auto pr-1"></div>
+
+        <button id="btn-close-shop" class="doom-btn w-full py-3 text-sm">RETURN TO CRUSADE BRIDGE</button>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pause-screen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/80">
+      <div class="doom-panel max-w-md w-full p-6 text-center rounded-md">
+        <h2 class="doom-title text-3xl font-black mb-2">CRUSADE PAUSED</h2>
+        <p class="text-stone-300 text-xs mb-5">"Only in death does duty end."</p>
+        <div class="flex flex-col gap-3">
+          <button id="btn-resume" class="doom-btn py-3">RESUME PURGE</button>
+          <button id="btn-restart-level" class="doom-btn py-3">RESTART SECTOR</button>
+          <button id="btn-quit-title" class="doom-btn py-3">RETURN TO BRIDGE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Intermission Modal -->
+    <div id="intermission-screen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/85">
+      <div class="doom-panel max-w-lg w-full p-6 text-center rounded-md">
+        <div class="text-amber-400 text-xs tracking-widest font-bold mb-1">SECTOR SANCTIFIED</div>
+        <h2 id="inter-title" class="doom-title text-3xl font-black mb-5">SECTOR I PURGED</h2>
+        <div class="bg-black/70 border border-stone-700 p-4 rounded space-y-3 text-sm sm:text-base mb-6">
+          <div class="flex justify-between">
+            <span class="text-stone-400">HERETICS PURGED</span>
+            <span id="inter-kills" class="text-red-400 font-bold">100%</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stone-400">RELICS RECOVERED</span>
+            <span id="inter-items" class="text-amber-300 font-bold">100%</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stone-400">HIDDEN SHRINES</span>
+            <span id="inter-secrets" class="text-sky-300 font-bold">100%</span>
+          </div>
+          <div class="flex justify-between border-t border-stone-800 pt-2">
+            <span class="text-stone-400">CRUSADE TIME</span>
+            <span id="inter-time" class="text-stone-200 font-bold">00:00</span>
+          </div>
+        </div>
+        <button id="btn-next-level" class="doom-btn w-full py-3 text-base">ADVANCE TO NEXT SECTOR</button>
+      </div>
+    </div>
+
+    <!-- Game Over / Victory Modal -->
+    <div id="end-screen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/90">
+      <div class="doom-panel max-w-lg w-full p-6 text-center rounded-md">
+        <h2 id="end-title" class="doom-title text-3xl sm:text-4xl font-black mb-2">FALLEN IN BATTLE</h2>
+        <div id="end-subtitle" class="text-amber-400 text-xs tracking-widest font-bold mb-4">DUTY ETERNAL</div>
+        <p id="end-desc" class="text-stone-300 text-xs sm:text-sm mb-6 leading-relaxed">
+          The traitors and daemons overwhelmed your position. No fear! No remorse! No mercy!
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="btn-retry-level" class="doom-btn flex-1 py-3 text-sm">REDEPLOY</button>
+          <button id="btn-end-title" class="doom-btn flex-1 py-3 text-sm">CRUSADE BRIDGE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls" class="md:hidden fixed bottom-24 inset-x-3 z-20 flex justify-between items-end pointer-events-none">
+      <div class="grid grid-cols-3 gap-1.5 w-36 h-36 pointer-events-auto">
+        <div></div>
+        <button class="touch-btn text-lg" data-touch="forward">▲</button>
+        <div></div>
+        <button class="touch-btn text-lg" data-touch="left">◀</button>
+        <button class="touch-btn text-xs" data-touch="use">USE</button>
+        <button class="touch-btn text-lg" data-touch="right">▶</button>
+        <div></div>
+        <button class="touch-btn text-lg" data-touch="backward">▼</button>
+        <div></div>
+      </div>
+      <div class="flex flex-col gap-2 pointer-events-auto">
+        <div class="flex gap-2">
+          <button class="touch-btn px-3 py-2 text-xs" data-touch="dash">DASH</button>
+          <button class="touch-btn px-3 py-2 text-xs" data-touch="weapon">WPN</button>
+        </div>
+        <button class="touch-btn px-5 py-4 text-sm bg-red-900/75 border-red-400" data-touch="fire">PURGE</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. CANVAS & RENDERING SETUP
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      const INTERNAL_W = 480;
+      const INTERNAL_H = 300;
+      const HUD_H = 44;
+      const VIEW_H = INTERNAL_H - HUD_H;
+
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = INTERNAL_W;
+      offCanvas.height = INTERNAL_H;
+      const offCtx = offCanvas.getContext('2d', { alpha: false });
+      offCtx.imageSmoothingEnabled = false;
+
+      function resizeDisplayCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        ctx.imageSmoothingEnabled = false;
+      }
+      window.addEventListener('resize', resizeDisplayCanvas);
+      resizeDisplayCanvas();
+
+      // =========================================================================
+      // 2. RETRO WEB AUDIO SYNTHESIZER (VOX, BOLTER, CHAINSWORD & LITANY)
+      // =========================================================================
+      class RetroAudio {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.musicPlaying = false;
+          this.musicTimer = null;
+          this.stepIdx = 0;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        playNoise(duration, volume = 0.25, filterFreq = 900) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(filterFreq, now);
+          filter.frequency.exponentialRampToValueAtTime(110, now + duration);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+          noise.stop(now + duration);
+        }
+
+        playTone(freq, endFreq, duration, type = 'sawtooth', volume = 0.2) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+
+        playWeapon(weaponIndex) {
+          this.init();
+          if (weaponIndex === 0) {
+            // Chainsword rev & bite
+            this.playTone(145, 290, 0.14, 'sawtooth', 0.24);
+            this.playNoise(0.16, 0.22, 1900);
+          } else if (weaponIndex === 1) {
+            // Boltgun mass-reactive bark
+            this.playTone(230, 52, 0.16, 'square', 0.26);
+            this.playNoise(0.18, 0.3, 1800);
+          } else if (weaponIndex === 2) {
+            // Power Sword disruptor hum & slash
+            this.playTone(540, 180, 0.22, 'sawtooth', 0.22);
+            this.playNoise(0.14, 0.16, 2600);
+          } else if (weaponIndex === 3) {
+            // Power Fist seismic discharge
+            this.playTone(135, 34, 0.32, 'square', 0.32);
+            this.playNoise(0.28, 0.36, 950);
+          }
+        }
+
+        playDash() {
+          this.init();
+          this.playTone(180, 420, 0.14, 'triangle', 0.18);
+          this.playNoise(0.14, 0.18, 2200);
+        }
+
+        playDoor() {
+          this.init();
+          this.playTone(68, 125, 0.42, 'sawtooth', 0.18);
+          this.playNoise(0.35, 0.12, 420);
+        }
+
+        playPickup(isRelic = false) {
+          this.init();
+          if (isRelic) {
+            this.playTone(330, 660, 0.25, 'triangle', 0.22);
+          } else {
+            this.playTone(440, 580, 0.1, 'sine', 0.15);
+          }
+        }
+
+        playPlayerHurt() {
+          this.init();
+          this.playTone(165, 62, 0.28, 'sawtooth', 0.3);
+        }
+
+        playEnemyAlert() {
+          this.init();
+          this.playTone(140, 82, 0.22, 'sawtooth', 0.16);
+        }
+
+        playEnemyDeath(isBoss = false) {
+          this.init();
+          if (isBoss) {
+            this.playTone(120, 26, 0.85, 'sawtooth', 0.36);
+            this.playNoise(0.75, 0.34, 700);
+          } else {
+            this.playTone(155, 42, 0.32, 'sawtooth', 0.22);
+            this.playNoise(0.25, 0.18, 800);
+          }
+        }
+
+        playExplosion() {
+          this.init();
+          this.playTone(95, 24, 0.55, 'sawtooth', 0.35);
+          this.playNoise(0.55, 0.4, 750);
+        }
+
+        startMusic() {
+          this.init();
+          if (this.musicPlaying) return;
+          this.musicPlaying = true;
+          const riff = [
+            82.41, 82.41, 164.81, 82.41, 82.41, 146.83, 82.41, 82.41,
+            130.81, 82.41, 82.41, 116.54, 82.41, 82.41, 123.47, 130.81
+          ];
+          this.musicTimer = setInterval(() => {
+            if (!this.enabled || !this.musicPlaying || gameState.mode !== 'playing') return;
+            const note = riff[this.stepIdx % riff.length];
+            this.playTone(note, note * 0.98, 0.13, 'sawtooth', 0.065);
+            this.stepIdx++;
+          }, 155);
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          return this.enabled;
+        }
+      }
+
+      const audio = new RetroAudio();
+
+      // =========================================================================
+      // 3. PROCEDURAL 64x64 TEXTURE GENERATOR (GOTHIC IMPERIAL & WARP WALLS)
+      // =========================================================================
+      const TEX_SIZE = 64;
+      const wallTextures = {};
+
+      function createTextureData(drawFn) {
+        const c = document.createElement('canvas');
+        c.width = TEX_SIZE;
+        c.height = TEX_SIZE;
+        const tctx = c.getContext('2d');
+        drawFn(tctx, TEX_SIZE);
+        const imgData = tctx.getImageData(0, 0, TEX_SIZE, TEX_SIZE).data;
+        const pixels = new Uint32Array(TEX_SIZE * TEX_SIZE);
+        for (let i = 0; i < TEX_SIZE * TEX_SIZE; i++) {
+          const r = imgData[i * 4];
+          const g = imgData[i * 4 + 1];
+          const b = imgData[i * 4 + 2];
+          pixels[i] = (255 << 24) | (b << 16) | (g << 8) | r;
+        }
+        return pixels;
+      }
+
+      function generateTextures() {
+        // 1: Imperial Ceramite Fortress Wall
+        wallTextures[1] = createTextureData((g, S) => {
+          g.fillStyle = '#4e5259';
+          g.fillRect(0, 0, S, S);
+          g.fillStyle = '#3a3d42';
+          g.fillRect(0, 0, S, 4);
+          g.fillRect(0, S - 4, S, 4);
+          g.fillRect(30, 0, 4, S);
+          g.fillStyle = '#666b73';
+          g.fillRect(2, 5, 26, 2);
+          g.fillRect(36, 5, 26, 2);
+          // Gothic arch relief
+          g.strokeStyle = '#26292e';
+          g.lineWidth = 2;
+          g.strokeRect(5, 10, 20, 44);
+          g.strokeRect(39, 10, 20, 44);
+          // Rivets
+          g.fillStyle = '#8b919c';
+          for (let y = 12; y <= 52; y += 10) {
+            g.fillRect(7, y, 2, 2);
+            g.fillRect(22, y, 2, 2);
+            g.fillRect(41, y, 2, 2);
+            g.fillRect(56, y, 2, 2);
+          }
+        });
+
+        // 2: Rusted Manufactorum Iron & Hazard Stripe
+        wallTextures[2] = createTextureData((g, S) => {
+          g.fillStyle = '#47362b';
+          g.fillRect(0, 0, S, S);
+          for (let y = 0; y < S; y += 8) {
+            g.fillStyle = y % 16 === 0 ? '#5c4435' : '#382a21';
+            g.fillRect(0, y, S, 6);
+          }
+          // Vertical Prometheum Pipe
+          g.fillStyle = '#2d332d';
+          g.fillRect(24, 0, 16, S);
+          g.fillStyle = '#536153';
+          g.fillRect(28, 0, 5, S);
+          // Hazard base
+          g.fillStyle = '#c49323';
+          g.fillRect(0, 52, S, 12);
+          g.fillStyle = '#1a1817';
+          for (let x = -12; x < S; x += 12) {
+            g.beginPath();
+            g.moveTo(x, 64);
+            g.lineTo(x + 6, 64);
+            g.lineTo(x + 12, 52);
+            g.lineTo(x + 6, 52);
+            g.closePath();
+            g.fill();
+          }
+        });
+
+        // 3: Crimson Cathedral Stone & Gold Trim
+        wallTextures[3] = createTextureData((g, S) => {
+          g.fillStyle = '#4d1b1b';
+          g.fillRect(0, 0, S, S);
+          g.fillStyle = '#330f0f';
+          for (let row = 0; row < 4; row++) {
+            const y = row * 16;
+            g.fillRect(0, y, S, 2);
+            const offset = (row % 2) * 16;
+            for (let col = 0; col < 3; col++) {
+              g.fillRect((col * 32 + offset) % S, y, 2, 16);
+            }
+          }
+          // Gold Aquila/Cross inlay
+          g.fillStyle = '#b88a35';
+          g.fillRect(30, 18, 4, 28);
+          g.fillRect(22, 26, 20, 4);
+        });
+
+        // 4: Warp-Tainted Obsidian Marble
+        wallTextures[4] = createTextureData((g, S) => {
+          g.fillStyle = '#261c2e';
+          g.fillRect(0, 0, S, S);
+          g.strokeStyle = '#63295c';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(0, 14);
+          g.lineTo(22, 28);
+          g.lineTo(44, 18);
+          g.lineTo(64, 34);
+          g.moveTo(10, 54);
+          g.lineTo(36, 40);
+          g.lineTo(64, 52);
+          g.stroke();
+          // Glowing Chaos rune center
+          g.strokeStyle = '#d93838';
+          g.beginPath();
+          g.arc(32, 32, 11, 0, Math.PI * 2);
+          g.moveTo(32, 17);
+          g.lineTo(32, 47);
+          g.moveTo(17, 32);
+          g.lineTo(47, 32);
+          g.stroke();
+        });
+
+        // 5: Heavy Blast Door
+        wallTextures[5] = createTextureData((g, S) => {
+          g.fillStyle = '#3c4047';
+          g.fillRect(0, 0, S, S);
+          g.fillStyle = '#23262b';
+          g.fillRect(0, 0, 5, S);
+          g.fillRect(S - 5, 0, 5, S);
+          g.fillRect(30, 0, 4, S);
+          // Black Templar Maltese Cross
+          g.fillStyle = '#e6e6e6';
+          g.beginPath();
+          g.moveTo(32, 32); g.lineTo(25, 16); g.lineTo(39, 16); g.closePath();
+          g.moveTo(32, 32); g.lineTo(25, 48); g.lineTo(39, 48); g.closePath();
+          g.moveTo(32, 32); g.lineTo(16, 25); g.lineTo(16, 39); g.closePath();
+          g.moveTo(32, 32); g.lineTo(48, 25); g.lineTo(48, 39); g.closePath();
+          g.fill();
+        });
+
+        // 6: Locked Gold Keycard Blast Door
+        wallTextures[6] = createTextureData((g, S) => {
+          g.fillStyle = '#3c4047';
+          g.fillRect(0, 0, S, S);
+          g.fillStyle = '#e0a82e';
+          g.fillRect(0, 0, 6, S);
+          g.fillRect(S - 6, 0, 6, S);
+          g.fillStyle = '#1f2124';
+          g.fillRect(20, 22, 24, 20);
+          g.fillStyle = '#ffd24c';
+          g.fillRect(24, 26, 16, 12);
+        });
+
+        // 7: Locked Crimson Keycard Blast Door
+        wallTextures[7] = createTextureData((g, S) => {
+          g.fillStyle = '#3c4047';
+          g.fillRect(0, 0, S, S);
+          g.fillStyle = '#cf2929';
+          g.fillRect(0, 0, 6, S);
+          g.fillRect(S - 6, 0, 6, S);
+          g.fillStyle = '#1f2124';
+          g.fillRect(20, 22, 24, 20);
+          g.fillStyle = '#ff4747';
+          g.fillRect(24, 26, 16, 12);
+        });
+
+        // 8: Crusade Sanctification Altar (Exit Switch)
+        wallTextures[8] = createTextureData((g, S) => {
+          g.fillStyle = '#2d3036';
+          g.fillRect(0, 0, S, S);
+          g.fillStyle = '#b88a35';
+          g.fillRect(14, 10, 36, 44);
+          g.fillStyle = '#17191c';
+          g.fillRect(18, 14, 28, 36);
+          // Glowing Sanctify Switch
+          g.fillStyle = '#ff3b3b';
+          g.fillRect(24, 22, 16, 16);
+          g.fillStyle = '#ffd27d';
+          g.fillRect(28, 26, 8, 8);
+        });
+
+        // 9: Cogitator Shrine Terminal
+        wallTextures[9] = createTextureData((g, S) => {
+          g.fillStyle = '#3b3e45';
+          g.fillRect(0, 0, S, S);
+          g.fillStyle = '#122417';
+          g.fillRect(10, 12, 44, 30);
+          g.fillStyle = '#36d964';
+          g.fillRect(14, 16, 26, 2);
+          g.fillRect(14, 22, 34, 2);
+          g.fillRect(14, 28, 18, 2);
+          g.fillRect(14, 34, 30, 2);
+          g.fillStyle = '#c93838';
+          g.fillRect(16, 48, 8, 6);
+          g.fillStyle = '#e0a82e';
+          g.fillRect(28, 48, 8, 6);
+        });
+      }
+
+      // =========================================================================
+      // 4. HIGH-RES SHADED SPRITE BUILDER (ENEMIES, BOSSES, RELICS & PICKUPS)
+      // =========================================================================
+      const spriteCache = {};
+
+      function makeSprite(size, drawFn) {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const sctx = c.getContext('2d');
+        sctx.imageSmoothingEnabled = false;
+        drawFn(sctx, size);
+        return c;
+      }
+
+      function buildSprites() {
+        // --- CHAOS TRAITOR GUARDSMAN (96x96) ---
+        const drawTraitorGuard = (state, frame) => makeSprite(96, (g) => {
+          if (state === 'dead') {
+            g.fillStyle = '#5e1414';
+            g.fillRect(18, 76, 60, 14);
+            g.fillStyle = '#3b3835';
+            g.fillRect(24, 72, 46, 12);
+            g.fillStyle = '#6e1919';
+            g.fillRect(36, 70, 22, 8);
+            g.fillStyle = '#1f1e1d';
+            g.fillRect(54, 78, 24, 5);
+            return;
+          }
+          const stride = frame === 1 ? -3 : (frame === 2 ? 3 : 0);
+          const flash = state === 'hurt';
+
+          // Boots & Tattered Fatigues
+          g.fillStyle = '#1c1b1a';
+          g.fillRect(33, 74 + stride, 11, 18 - stride);
+          g.fillRect(52, 74 - stride, 11, 18 + stride);
+          g.fillStyle = flash ? '#fff' : '#3a342f';
+          g.fillRect(34, 54, 11, 22);
+          g.fillRect(51, 54, 11, 22);
+
+          // Tattered Crimson Tabard
+          g.fillStyle = flash ? '#ffaaaa' : '#6e1b1b';
+          g.fillRect(42, 54, 12, 24);
+
+          // Spiked Flak Cuirass
+          g.fillStyle = flash ? '#ffffff' : '#4a4540';
+          g.fillRect(30, 28, 36, 28);
+          g.fillStyle = '#2b2825';
+          g.fillRect(33, 31, 30, 22);
+          // Chaos Star on Chest
+          g.strokeStyle = '#c92a2a';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(48, 34); g.lineTo(48, 48);
+          g.moveTo(41, 41); g.lineTo(55, 41);
+          g.moveTo(43, 36); g.lineTo(53, 46);
+          g.moveTo(53, 36); g.lineTo(43, 46);
+          g.stroke();
+
+          // Spiked Pauldrons
+          g.fillStyle = '#575049';
+          g.fillRect(22, 27, 10, 14);
+          g.fillRect(64, 27, 10, 14);
+          g.fillStyle = '#b8b0a6';
+          g.beginPath();
+          g.moveTo(24, 27); g.lineTo(20, 18); g.lineTo(28, 27);
+          g.moveTo(72, 27); g.lineTo(76, 18); g.lineTo(68, 27);
+          g.fill();
+
+          // Rebreather Gas-Mask Helmet
+          g.fillStyle = flash ? '#fff' : '#383430';
+          g.fillRect(37, 11, 22, 18);
+          g.fillStyle = '#ff2a2a';
+          g.fillRect(40, 17, 6, 4);
+          g.fillRect(50, 17, 6, 4);
+          g.fillStyle = '#1f1d1b';
+          g.fillRect(43, 22, 10, 7);
+
+          // Lasgun / Autogun
+          g.fillStyle = '#1a1918';
+          g.fillRect(26, 42, 44, 6);
+          g.fillStyle = '#5c4028';
+          g.fillRect(24, 43, 12, 6);
+          if (state === 'attack') {
+            g.fillStyle = '#ffdd44';
+            g.beginPath();
+            g.arc(73, 44, 8, 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = '#ffffff';
+            g.beginPath();
+            g.arc(73, 44, 4, 0, Math.PI * 2);
+            g.fill();
+          }
+        });
+
+        // --- CHAOS SPACE MARINE (96x96) ---
+        const drawChaosMarine = (state, frame) => makeSprite(96, (g) => {
+          if (state === 'dead') {
+            g.fillStyle = '#631414';
+            g.fillRect(14, 74, 68, 16);
+            g.fillStyle = '#4a1818';
+            g.fillRect(20, 68, 56, 16);
+            g.fillStyle = '#b88a35';
+            g.fillRect(24, 68, 12, 6);
+            g.fillRect(60, 68, 12, 6);
+            return;
+          }
+          const stride = frame === 1 ? -3 : (frame === 2 ? 3 : 0);
+          const flash = state === 'hurt';
+
+          // Power Pack Exhaust Vents
+          g.fillStyle = '#291414';
+          g.fillRect(26, 16, 44, 24);
+          g.fillStyle = '#756f6a';
+          g.beginPath();
+          g.arc(25, 16, 6, 0, Math.PI * 2);
+          g.arc(71, 16, 6, 0, Math.PI * 2);
+          g.fill();
+
+          // Ceramite Greaves
+          g.fillStyle = flash ? '#fff' : '#4a1515';
+          g.fillRect(30, 58 + stride, 14, 34 - stride);
+          g.fillRect(52, 58 - stride, 14, 34 + stride);
+          g.fillStyle = '#b88a35';
+          g.fillRect(32, 66 + stride, 10, 4);
+          g.fillRect(54, 66 - stride, 10, 4);
+
+          // Heavy Chaos Cuirass
+          g.fillStyle = flash ? '#fff' : '#5e1919';
+          g.fillRect(26, 26, 44, 34);
+          g.strokeStyle = '#d4a342';
+          g.lineWidth = 2;
+          g.strokeRect(27, 27, 42, 32);
+
+          // Chest Skull & Ribs
+          g.fillStyle = '#d9d2c5';
+          g.fillRect(43, 34, 10, 9);
+          g.fillStyle = '#1f1c1a';
+          g.fillRect(45, 36, 2, 2);
+          g.fillRect(49, 36, 2, 2);
+
+          // Massive Gold-Trimmed Spiked Pauldrons
+          g.fillStyle = flash ? '#fff' : '#5e1919';
+          g.beginPath();
+          g.arc(22, 33, 13, 0, Math.PI * 2);
+          g.arc(74, 33, 13, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = '#d4a342';
+          g.lineWidth = 3;
+          g.stroke();
+          // Trophy Spikes
+          g.fillStyle = '#cfc7ba';
+          g.beginPath();
+          g.moveTo(15, 22); g.lineTo(10, 11); g.lineTo(20, 21);
+          g.moveTo(81, 22); g.lineTo(86, 11); g.lineTo(76, 21);
+          g.fill();
+
+          // Horned Chaos Helmet & Warp-Green Lenses
+          g.fillStyle = flash ? '#fff' : '#4a1515';
+          g.fillRect(37, 10, 22, 18);
+          g.fillStyle = '#d9d2c5';
+          g.beginPath();
+          g.moveTo(37, 15); g.lineTo(27, 5); g.lineTo(37, 20);
+          g.moveTo(59, 15); g.lineTo(69, 5); g.lineTo(59, 20);
+          g.fill();
+          g.fillStyle = '#39ff14';
+          g.fillRect(40, 16, 6, 3);
+          g.fillRect(50, 16, 6, 3);
+
+          // Chaos Bolter
+          g.fillStyle = '#1f1f24';
+          g.fillRect(30, 44, 38, 9);
+          g.fillStyle = '#b88a35';
+          g.fillRect(34, 44, 28, 2);
+          if (state === 'attack') {
+            g.fillStyle = '#ff6622';
+            g.beginPath();
+            g.arc(70, 48, 10, 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = '#fff5aa';
+            g.beginPath();
+            g.arc(70, 48, 5, 0, Math.PI * 2);
+            g.fill();
+          }
+        });
+
+        // --- WARP DAEMON (BLOODLETTER / KHORNE FIEND) (96x96) ---
+        const drawWarpDaemon = (state, frame) => makeSprite(96, (g) => {
+          if (state === 'dead') {
+            g.fillStyle = '#4a0b14';
+            g.fillRect(16, 74, 64, 16);
+            g.fillStyle = '#851822';
+            g.fillRect(24, 68, 48, 14);
+            return;
+          }
+          const stride = frame === 1 ? -4 : (frame === 2 ? 4 : 0);
+          const flash = state === 'hurt';
+
+          // Cloven Hooves & Muscular Legs
+          g.fillStyle = flash ? '#fff' : '#8f1919';
+          g.fillRect(30, 56 + stride, 13, 32 - stride);
+          g.fillRect(53, 56 - stride, 13, 32 + stride);
+          g.fillStyle = '#1c1818';
+          g.fillRect(29, 86, 15, 6);
+          g.fillRect(52, 86, 15, 6);
+
+          // Ribbed Crimson Carapace Torso
+          g.fillStyle = flash ? '#fff' : '#a81d1d';
+          g.fillRect(28, 26, 40, 32);
+          g.fillStyle = '#6b0f0f';
+          for (let y = 32; y <= 48; y += 6) {
+            g.fillRect(34, y, 28, 2);
+          }
+
+          // Brass Runic Collar
+          g.fillStyle = '#d49b35';
+          g.fillRect(32, 23, 32, 5);
+
+          // Sweeping Horns & Fanged Maw
+          g.fillStyle = flash ? '#fff' : '#961717';
+          g.fillRect(36, 9, 24, 16);
+          g.fillStyle = '#241c1c';
+          g.beginPath();
+          g.moveTo(36, 12); g.lineTo(20, 2); g.lineTo(36, 18);
+          g.moveTo(60, 12); g.lineTo(76, 2); g.lineTo(60, 18);
+          g.fill();
+          // Glowing Yellow Eyes & Fangs
+          g.fillStyle = '#ffee00';
+          g.fillRect(40, 14, 5, 3);
+          g.fillRect(51, 14, 5, 3);
+          g.fillStyle = '#f2ede4';
+          g.fillRect(41, 20, 3, 4);
+          g.fillRect(52, 20, 3, 4);
+
+          // Arms & Flaming Hellblade
+          g.fillStyle = flash ? '#fff' : '#8f1919';
+          g.fillRect(19, 28, 9, 24);
+          g.fillRect(68, 28, 9, 24);
+
+          if (state === 'attack') {
+            // Sweeping Hellfire Blade
+            g.fillStyle = '#ff4400';
+            g.beginPath();
+            g.moveTo(72, 42);
+            g.lineTo(92, 12);
+            g.lineTo(82, 48);
+            g.closePath();
+            g.fill();
+            g.fillStyle = '#ffee55';
+            g.fillRect(74, 24, 6, 22);
+          } else {
+            g.fillStyle = '#cc2900';
+            g.fillRect(72, 14, 5, 38);
+            g.fillStyle = '#ffaa00';
+            g.fillRect(73, 16, 3, 34);
+          }
+        });
+
+        // --- BOSS 1: MALAKOR THE DAEMON GENERAL (DAEMON ENGINE DREADNOUGHT) (96x96) ---
+        const drawMalakor = (state, frame) => makeSprite(96, (g) => {
+          if (state === 'dead') {
+            g.fillStyle = '#331212';
+            g.fillRect(8, 66, 80, 24);
+            g.fillStyle = '#b88a35';
+            g.fillRect(18, 62, 60, 10);
+            g.fillStyle = '#ff5500';
+            g.fillRect(34, 58, 24, 12);
+            return;
+          }
+          const stomp = frame === 1 ? -2 : (frame === 2 ? 2 : 0);
+          const flash = state === 'hurt';
+
+          // Heavy Piston Legs
+          g.fillStyle = flash ? '#fff' : '#3d1616';
+          g.fillRect(20, 62 + stomp, 20, 30 - stomp);
+          g.fillRect(56, 62 - stomp, 20, 30 + stomp);
+          g.fillStyle = '#c49335';
+          g.fillRect(18, 84, 24, 8);
+          g.fillRect(54, 84, 24, 8);
+
+          // Towering Dreadnought Sarcophagus Hull
+          g.fillStyle = flash ? '#fff' : '#591616';
+          g.fillRect(18, 18, 60, 46);
+          g.strokeStyle = '#d9a441';
+          g.lineWidth = 3;
+          g.strokeRect(19, 19, 58, 44);
+
+          // Daemon Engine Smokestacks & Horns
+          g.fillStyle = '#292626';
+          g.fillRect(24, 6, 10, 14);
+          g.fillRect(62, 6, 10, 14);
+          g.fillStyle = '#ff5500';
+          g.fillRect(26, 4, 6, 4);
+          g.fillRect(64, 4, 6, 4);
+
+          // Daemonic Visor Grille
+          g.fillStyle = '#1c1414';
+          g.fillRect(34, 24, 28, 14);
+          g.fillStyle = '#ff2200';
+          g.fillRect(37, 28, 22, 5);
+
+          // Left Siege Claw
+          g.fillStyle = '#736d68';
+          g.fillRect(4, 26, 14, 30);
+          g.fillStyle = '#cfc7ba';
+          g.beginPath();
+          g.moveTo(4, 56); g.lineTo(2, 68); g.lineTo(9, 56);
+          g.moveTo(12, 56); g.lineTo(15, 68); g.lineTo(18, 56);
+          g.fill();
+
+          // Right Triple Hellfire Cannon
+          g.fillStyle = '#262323';
+          g.fillRect(78, 26, 15, 32);
+          g.fillStyle = '#d9a441';
+          g.fillRect(78, 30, 15, 4);
+          if (state === 'attack') {
+            g.fillStyle = '#ff6600';
+            g.beginPath();
+            g.arc(86, 56, 11, 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = '#ffffaa';
+            g.beginPath();
+            g.arc(86, 56, 5, 0, Math.PI * 2);
+            g.fill();
+          }
+        });
+
+        // --- FINAL BOSS: THE DARK SLAYER (HEAVILY ARMORED DEMON LORD) (96x96) ---
+        const drawDarkSlayer = (state, frame) => makeSprite(96, (g) => {
+          if (state === 'dead') {
+            g.fillStyle = '#1e1626';
+            g.fillRect(10, 68, 76, 22);
+            g.fillStyle = '#a82020';
+            g.fillRect(22, 64, 52, 12);
+            return;
+          }
+          const stride = frame === 1 ? -3 : (frame === 2 ? 3 : 0);
+          const flash = state === 'hurt';
+
+          // Crimson Shadow Cloak
+          g.fillStyle = '#4a0c14';
+          g.beginPath();
+          g.moveTo(22, 24);
+          g.lineTo(10, 90);
+          g.lineTo(86, 90);
+          g.lineTo(74, 24);
+          g.closePath();
+          g.fill();
+
+          // Heavy Runic Plate Greaves
+          g.fillStyle = flash ? '#fff' : '#1b1a24';
+          g.fillRect(28, 56 + stride, 15, 34 - stride);
+          g.fillRect(53, 56 - stride, 15, 34 + stride);
+          g.fillStyle = '#c93838';
+          g.fillRect(31, 64 + stride, 9, 4);
+          g.fillRect(56, 64 - stride, 9, 4);
+
+          // Obsidian & Crimson Runic Plate Armor
+          g.fillStyle = flash ? '#fff' : '#171620';
+          g.fillRect(24, 22, 48, 36);
+          g.strokeStyle = '#ff3344';
+          g.lineWidth = 2;
+          g.strokeRect(25, 23, 46, 34);
+          // Glowing Warp Heart Core
+          g.fillStyle = '#ff2244';
+          g.beginPath();
+          g.arc(48, 38, 6, 0, Math.PI * 2);
+          g.fill();
+
+          // Towering Demon Lord Pauldrons
+          g.fillStyle = flash ? '#fff' : '#242230';
+          g.fillRect(12, 18, 16, 22);
+          g.fillRect(68, 18, 16, 22);
+          g.fillStyle = '#d4a342';
+          g.fillRect(12, 18, 16, 4);
+          g.fillRect(68, 18, 16, 4);
+
+          // Crowned Horned Greathelm
+          g.fillStyle = flash ? '#fff' : '#14131c';
+          g.fillRect(36, 6, 24, 18);
+          g.fillStyle = '#d4a342';
+          g.beginPath();
+          g.moveTo(36, 10); g.lineTo(22, 0); g.lineTo(36, 16);
+          g.moveTo(60, 10); g.lineTo(74, 0); g.lineTo(60, 16);
+          g.fill();
+          // Burning Crimson Visor Slit
+          g.fillStyle = '#ff1a3c';
+          g.fillRect(39, 13, 18, 4);
+
+          // Dark-Flame Greatsword
+          g.fillStyle = '#2b0d16';
+          g.fillRect(80, 6, 7, 54);
+          g.fillStyle = '#ff2244';
+          g.fillRect(82, 8, 3, 50);
+          if (state === 'attack') {
+            g.fillStyle = 'rgba(255, 34, 68, 0.65)';
+            g.beginPath();
+            g.arc(83, 30, 16, 0, Math.PI * 2);
+            g.fill();
+          }
+        });
+
+        ['trooper', 'imp', 'pinky', 'malakor', 'dark_slayer'].forEach(type => {
+          const fn = type === 'trooper' ? drawTraitorGuard
+            : type === 'imp' ? drawChaosMarine
+            : type === 'pinky' ? drawWarpDaemon
+            : type === 'malakor' ? drawMalakor
+            : drawDarkSlayer;
+          spriteCache[`${type}_idle_0`] = fn('idle', 0);
+          spriteCache[`${type}_chase_0`] = fn('chase', 0);
+          spriteCache[`${type}_chase_1`] = fn('chase', 1);
+          spriteCache[`${type}_chase_2`] = fn('chase', 2);
+          spriteCache[`${type}_attack_0`] = fn('attack', 0);
+          spriteCache[`${type}_hurt_0`] = fn('hurt', 0);
+          spriteCache[`${type}_dead_0`] = fn('dead', 0);
+        });
+
+        // --- PICKUPS, RELIC WEAPONS & PROPS (64x64) ---
+        spriteCache.medkit = makeSprite(64, (g) => {
+          g.fillStyle = '#e8e6e1';
+          g.fillRect(14, 24, 36, 26);
+          g.strokeStyle = '#6e6a63';
+          g.lineWidth = 2;
+          g.strokeRect(14, 24, 36, 26);
+          g.fillStyle = '#d92626';
+          g.fillRect(29, 29, 6, 16);
+          g.fillRect(24, 34, 16, 6);
+        });
+
+        spriteCache.stimpack = makeSprite(64, (g) => {
+          g.fillStyle = '#cfd4d9';
+          g.fillRect(22, 30, 20, 20);
+          g.fillStyle = '#d92626';
+          g.fillRect(30, 34, 4, 12);
+          g.fillRect(26, 38, 12, 4);
+        });
+
+        spriteCache.green_armor = makeSprite(64, (g) => {
+          // Black Templar Ceramite Breastplate
+          g.fillStyle = '#1f2126';
+          g.fillRect(14, 18, 36, 32);
+          g.strokeStyle = '#d4a342';
+          g.lineWidth = 2;
+          g.strokeRect(15, 19, 34, 30);
+          g.fillStyle = '#ffffff';
+          g.fillRect(30, 25, 4, 16);
+          g.fillRect(24, 31, 16, 4);
+        });
+
+        spriteCache.armor_bonus = makeSprite(64, (g) => {
+          g.fillStyle = '#2d3138';
+          g.fillRect(20, 26, 24, 22);
+          g.fillStyle = '#ff3b3b';
+          g.fillRect(24, 33, 6, 3);
+          g.fillRect(34, 33, 6, 3);
+        });
+
+        spriteCache.clip = makeSprite(64, (g) => {
+          // Boltgun Magazine
+          g.fillStyle = '#26292e';
+          g.fillRect(22, 26, 20, 24);
+          g.fillStyle = '#d4a342';
+          g.fillRect(24, 24, 16, 5);
+        });
+
+        spriteCache.shells = makeSprite(64, (g) => {
+          // Power Cell Pack
+          g.fillStyle = '#1f3b5c';
+          g.fillRect(18, 28, 28, 22);
+          g.fillStyle = '#47d1ff';
+          g.fillRect(22, 32, 20, 6);
+        });
+
+        spriteCache.pickup_shotgun = makeSprite(64, (g) => {
+          // Relic Power Sword
+          g.fillStyle = '#85e0ff';
+          g.beginPath();
+          g.moveTo(32, 8); g.lineTo(36, 42); g.lineTo(28, 42); g.closePath();
+          g.fill();
+          g.fillStyle = '#e0a82e';
+          g.fillRect(20, 42, 24, 4);
+          g.fillRect(30, 46, 4, 10);
+        });
+
+        spriteCache.pickup_chaingun = makeSprite(64, (g) => {
+          // Relic Power Fist
+          g.fillStyle = '#1c1e24';
+          g.fillRect(18, 20, 28, 30);
+          g.strokeStyle = '#d4a342';
+          g.lineWidth = 2;
+          g.strokeRect(18, 20, 28, 30);
+          g.fillStyle = '#47d1ff';
+          g.fillRect(21, 22, 22, 4);
+        });
+
+        spriteCache.yellow_key = makeSprite(64, (g) => {
+          g.fillStyle = '#ffd24c';
+          g.fillRect(20, 24, 24, 18);
+          g.fillStyle = '#1f2124';
+          g.fillRect(24, 28, 8, 10);
+        });
+
+        spriteCache.red_key = makeSprite(64, (g) => {
+          g.fillStyle = '#ff3b3b';
+          g.fillRect(20, 24, 24, 18);
+          g.fillStyle = '#1f2124';
+          g.fillRect(24, 28, 8, 10);
+        });
+
+        spriteCache.barrel = makeSprite(64, (g) => {
+          // Prometheum Explosive Barrel
+          g.fillStyle = '#6e221d';
+          g.fillRect(16, 16, 32, 42);
+          g.fillStyle = '#d49b2a';
+          g.fillRect(16, 24, 32, 4);
+          g.fillRect(16, 44, 32, 4);
+          g.fillStyle = '#ff5500';
+          g.fillRect(28, 31, 8, 10);
+        });
+      }
+
+      // =========================================================================
+      // 5. ORIGINAL LEVEL DEFINITIONS (3 CAMPAIGN SECTORS + ENDLESS ARENA)
+      // =========================================================================
+      const LEVELS = [
+        {
+          id: 'SECTOR I',
+          name: 'CHAPEL CITADEL',
+          subtitle: 'PURGE THE OUTER SANCTUM',
+          ceilColor: [24, 26, 32],
+          floorColor: [42, 44, 48],
+          playerStart: { x: 11.5, y: 20.5, angle: -Math.PI / 2 },
+          grid: [
+            [3,3,3,3,3,3,3,3,3,3,3,8,3,3,3,3,3,3,3,3,3,3,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,3,3,0,0,3,3,0,0,0,0,0,0,0,3,3,0,0,3,3,0,3],
+            [3,0,3,0,0,0,0,3,0,0,0,0,0,0,0,3,0,0,0,0,3,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,3,3,3,3,6,3,3,3,3,3,6,3,3,3,3,3,6,3,3,3,3,3],
+            [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+            [1,0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,1],
+            [1,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,1],
+            [1,0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,1],
+            [1,1,1,5,1,1,1,0,0,0,0,0,0,0,0,0,1,1,1,5,1,1,1],
+            [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+            [1,0,0,0,0,0,1,1,1,1,1,5,1,1,1,1,1,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1],
+            [1,0,1,0,0,0,0,1,1,0,0,0,0,0,1,1,0,0,0,0,1,0,1],
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+            [1,1,1,1,5,1,1,1,0,0,0,0,0,0,0,1,1,1,5,1,1,1,1],
+            [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+            [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+            [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+            [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+          ],
+          secretWalls: [
+            { x: 6, y: 19, targetX: 6, targetY: 20 }
+          ],
+          entities: [
+            { type: 'stimpack', x: 9.5, y: 19.5 },
+            { type: 'armor_bonus', x: 13.5, y: 19.5 },
+            { type: 'pickup_shotgun', x: 3.5, y: 20.5 },
+            { type: 'green_armor', x: 2.5, y: 19.5 },
+            { type: 'trooper', x: 9.5, y: 14.5 },
+            { type: 'trooper', x: 13.5, y: 14.5 },
+            { type: 'barrel', x: 11.5, y: 15.0 },
+            { type: 'trooper', x: 3.5, y: 14.5 },
+            { type: 'trooper', x: 19.5, y: 14.5 },
+            { type: 'medkit', x: 3.5, y: 11.5 },
+            { type: 'clip', x: 19.5, y: 11.5 },
+            { type: 'imp', x: 3.5, y: 7.5 },
+            { type: 'yellow_key', x: 2.5, y: 7.0 },
+            { type: 'shells', x: 19.5, y: 7.5 },
+            { type: 'imp', x: 11.5, y: 8.5 },
+            { type: 'trooper', x: 9.5, y: 3.0 },
+            { type: 'trooper', x: 13.5, y: 3.0 },
+            { type: 'pinky', x: 11.5, y: 2.0 },
+            { type: 'medkit', x: 11.5, y: 4.0 }
+          ]
+        },
+        {
+          id: 'SECTOR II',
+          name: 'PROMETHEUM FOUNDRY',
+          subtitle: 'DEFEAT MALAKOR THE DAEMON GENERAL',
+          ceilColor: [30, 22, 18],
+          floorColor: [46, 38, 34],
+          playerStart: { x: 11.5, y: 20.5, angle: -Math.PI / 2 },
+          grid: [
+            [2,2,2,2,2,2,2,2,2,2,2,8,2,2,2,2,2,2,2,2,2,2,2],
+            [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+            [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+            [2,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,2],
+            [2,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,2],
+            [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+            [2,2,2,2,2,2,2,2,2,2,2,7,2,2,2,2,2,2,2,2,2,2,2],
+            [2,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,2],
+            [2,0,2,2,0,0,2,0,0,2,2,0,2,2,0,0,2,0,0,2,2,0,2],
+            [2,0,2,0,0,0,5,0,0,0,0,0,0,0,0,0,5,0,0,0,2,0,2],
+            [2,0,2,0,0,0,2,0,0,2,2,0,2,2,0,0,2,0,0,0,2,0,2],
+            [2,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,2],
+            [2,2,2,5,2,2,2,2,2,2,2,5,2,2,2,2,2,2,2,5,2,2,2],
+            [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+            [2,0,2,2,2,0,0,0,2,2,0,0,0,2,2,0,0,0,2,2,2,0,2],
+            [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+            [2,0,2,2,2,0,0,0,2,2,0,0,0,2,2,0,0,0,2,2,2,0,2],
+            [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+            [2,2,2,2,2,2,2,2,2,2,2,5,2,2,2,2,2,2,2,2,2,2,2],
+            [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+            [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+            [2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
+            [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]
+          ],
+          secretWalls: [
+            { x: 1, y: 15, targetX: 1, targetY: 16 }
+          ],
+          entities: [
+            { type: 'green_armor', x: 9.5, y: 20.5 },
+            { type: 'shells', x: 13.5, y: 20.5 },
+            { type: 'trooper', x: 6.5, y: 15.5 },
+            { type: 'trooper', x: 16.5, y: 15.5 },
+            { type: 'imp', x: 11.5, y: 15.5 },
+            { type: 'barrel', x: 7.5, y: 14.5 },
+            { type: 'barrel', x: 15.5, y: 14.5 },
+            { type: 'imp', x: 3.5, y: 10.5 },
+            { type: 'red_key', x: 3.5, y: 9.5 },
+            { type: 'pickup_chaingun', x: 19.5, y: 9.5 },
+            { type: 'pinky', x: 19.5, y: 10.5 },
+            { type: 'medkit', x: 11.5, y: 9.5 },
+            { type: 'malakor', x: 11.5, y: 3.0 },
+            { type: 'medkit', x: 3.5, y: 2.0 },
+            { type: 'shells', x: 19.5, y: 2.0 },
+            { type: 'clip', x: 11.5, y: 5.0 }
+          ]
+        },
+        {
+          id: 'SECTOR III',
+          name: 'WARP CATHEDRAL',
+          subtitle: 'SLAY THE DARK SLAYER',
+          ceilColor: [36, 16, 28],
+          floorColor: [34, 30, 38],
+          playerStart: { x: 11.5, y: 20.5, angle: -Math.PI / 2 },
+          grid: [
+            [4,4,4,4,4,4,4,4,4,4,4,8,4,4,4,4,4,4,4,4,4,4,4],
+            [4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4],
+            [4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4],
+            [4,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,4],
+            [4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4],
+            [4,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,4],
+            [4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4],
+            [4,4,4,4,4,4,4,4,4,4,4,6,4,4,4,4,4,4,4,4,4,4,4],
+            [4,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,4],
+            [4,0,3,3,0,0,4,0,0,3,0,0,0,3,0,0,4,0,0,3,3,0,4],
+            [4,0,3,0,0,0,5,0,0,0,0,0,0,0,0,0,5,0,0,0,3,0,4],
+            [4,0,3,3,0,0,4,0,0,3,0,0,0,3,0,0,4,0,0,3,3,0,4],
+            [4,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,4],
+            [4,4,4,5,4,4,4,0,0,3,0,0,0,3,0,0,4,4,4,5,4,4,4],
+            [4,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,4],
+            [4,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,4],
+            [4,0,0,0,0,0,4,4,4,4,4,5,4,4,4,4,4,0,0,0,0,0,4],
+            [4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4],
+            [4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4],
+            [4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4],
+            [4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4],
+            [4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4],
+            [4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4]
+          ],
+          secretWalls: [
+            { x: 1, y: 19, targetX: 1, targetY: 20 }
+          ],
+          entities: [
+            { type: 'green_armor', x: 9.5, y: 20.5 },
+            { type: 'medkit', x: 13.5, y: 20.5 },
+            { type: 'pickup_shotgun', x: 3.5, y: 19.5 },
+            { type: 'pickup_chaingun', x: 19.5, y: 19.5 },
+            { type: 'imp', x: 9.5, y: 12.5 },
+            { type: 'imp', x: 13.5, y: 12.5 },
+            { type: 'pinky', x: 11.5, y: 10.5 },
+            { type: 'yellow_key', x: 3.5, y: 10.0 },
+            { type: 'medkit', x: 19.5, y: 10.0 },
+            { type: 'pinky', x: 8.5, y: 4.5 },
+            { type: 'pinky', x: 14.5, y: 4.5 },
+            { type: 'dark_slayer', x: 11.5, y: 2.5 },
+            { type: 'medkit', x: 3.5, y: 2.0 },
+            { type: 'medkit', x: 19.5, y: 2.0 },
+            { type: 'shells', x: 11.5, y: 4.5 }
+          ]
+        },
+        {
+          id: 'ENDLESS',
+          name: 'ETERNAL CRUCIBLE',
+          subtitle: 'NO FEAR! NO REMORSE! NO MERCY!',
+          ceilColor: [44, 18, 22],
+          floorColor: [52, 48, 46],
+          playerStart: { x: 11.5, y: 11.5, angle: -Math.PI / 2 },
+          grid: [
+            [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,3],
+            [3,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,3],
+            [3,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,3],
+            [3,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,3],
+            [3,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+            [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]
+          ],
+          entities: [
+            { type: 'pickup_shotgun', x: 11.5, y: 8.5 },
+            { type: 'green_armor', x: 11.5, y: 14.5 },
+            { type: 'medkit', x: 8.5, y: 11.5 },
+            { type: 'shells', x: 14.5, y: 11.5 },
+            { type: 'clip', x: 10.0, y: 10.0 },
+            { type: 'clip', x: 13.0, y: 13.0 }
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 6. MR. GILLS' SERVITOR ARMORY SHOP STATE & PORTRAIT
+      // =========================================================================
+      const armoryShop = {
+        thrones: 0,
+        ownedPowerSword: false,
+        ownedPowerFist: false,
+        artificerArmor: false,
+        extraBolts: 0,
+        extraCells: 0
+      };
+
+      const SHOP_CATALOG = [
+        {
+          id: 'power_sword',
+          name: 'RELIC POWER SWORD',
+          price: 120,
+          desc: 'Master-crafted disruptor broadsword. Cleaves heavy armor in melee.',
+          isOwned: () => armoryShop.ownedPowerSword,
+          buy: () => { armoryShop.ownedPowerSword = true; }
+        },
+        {
+          id: 'power_fist',
+          name: 'CERAMITE POWER FIST',
+          price: 250,
+          desc: 'Seismic shockwave gauntlet. Devastates Warp Daemons & Bosses.',
+          isOwned: () => armoryShop.ownedPowerFist,
+          buy: () => { armoryShop.ownedPowerFist = true; }
+        },
+        {
+          id: 'artificer_armor',
+          name: 'ARTIFICER PLATE (+150 ARMOR)',
+          price: 150,
+          desc: 'Deploy into every crusade with 150% reinforced ceramite armor.',
+          isOwned: () => armoryShop.artificerArmor,
+          buy: () => { armoryShop.artificerArmor = true; }
+        },
+        {
+          id: 'bolt_drum',
+          name: 'SANCTIFIED BOLT DRUM (+50 BOLTS)',
+          price: 60,
+          desc: 'Increases starting Boltgun ammunition reserves by +50.',
+          isOwned: () => false,
+          buy: () => { armoryShop.extraBolts += 50; }
+        },
+        {
+          id: 'plasma_cells',
+          name: 'OVERCHARGED CELLS (+20 CELLS)',
+          price: 80,
+          desc: 'Increases starting Power Sword/Fist energy cell reserves by +20.',
+          isOwned: () => false,
+          buy: () => { armoryShop.extraCells += 20; }
+        }
+      ];
+
+      function drawGillsPortrait() {
+        const c = document.getElementById('gillsPortrait');
+        if (!c) return;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        g.fillStyle = '#121010';
+        g.fillRect(0, 0, 64, 64);
+
+        // Hooded Mechanicus Cowl
+        g.fillStyle = '#6e1d1d';
+        g.beginPath();
+        g.moveTo(10, 62);
+        g.lineTo(14, 14);
+        g.lineTo(32, 6);
+        g.lineTo(50, 14);
+        g.lineTo(54, 62);
+        g.closePath();
+        g.fill();
+
+        // Pale Cybernetic Face
+        g.fillStyle = '#9ca39e';
+        g.fillRect(20, 18, 24, 28);
+        // Brass Cranial Plate & Optical Lens
+        g.fillStyle = '#b88a35';
+        g.fillRect(20, 14, 24, 7);
+        g.fillRect(34, 23, 10, 9);
+        g.fillStyle = '#ff2a2a';
+        g.fillRect(37, 26, 4, 4);
+        // Left Human Eye
+        g.fillStyle = '#1a1a1a';
+        g.fillRect(24, 26, 4, 3);
+        // Vox-Grille Mouth
+        g.fillStyle = '#2a2d2e';
+        g.fillRect(25, 36, 14, 7);
+        g.fillStyle = '#687073';
+        for (let x = 27; x <= 37; x += 3) {
+          g.fillRect(x, 37, 1, 5);
+        }
+      }
+
+      function renderShopUI() {
+        drawGillsPortrait();
+        document.getElementById('title-thrones').textContent = armoryShop.thrones;
+        document.getElementById('shop-thrones').textContent = armoryShop.thrones;
+        const container = document.getElementById('shop-items');
+        container.innerHTML = '';
+
+        SHOP_CATALOG.forEach(item => {
+          const owned = item.isOwned();
+          const canAfford = armoryShop.thrones >= item.price;
+          const card = document.createElement('div');
+          card.className = 'bg-black/70 border border-stone-700 p-3 rounded flex flex-col justify-between text-left';
+          card.innerHTML = `
+            <div>
+              <div class="flex justify-between items-start gap-2 mb-1">
+                <span class="text-amber-300 font-bold text-xs sm:text-sm">${item.name}</span>
+                <span class="text-amber-400 font-bold text-xs whitespace-nowrap">${owned ? 'EQUIPPED' : `💰 ${item.price}`}</span>
+              </div>
+              <p class="text-stone-400 text-xs mb-3">${item.desc}</p>
+            </div>
+            <button class="doom-btn w-full py-2 text-xs ${owned || !canAfford ? 'opacity-50 cursor-not-allowed' : ''}" ${owned || !canAfford ? 'disabled' : ''}>
+              ${owned ? 'RELIC SANCTIFIED' : (canAfford ? 'REQUISITION' : 'INSUFFICIENT THRONES')}
+            </button>
+          `;
+          const btn = card.querySelector('button');
+          if (!owned && canAfford) {
+            btn.addEventListener('click', () => {
+              armoryShop.thrones -= item.price;
+              item.buy();
+              audio.playPickup(true);
+              document.getElementById('gills-dialogue').textContent = `"++ REQUISITION APPROVED: ${item.name}. PURGE WELL. ++"`;
+              renderShopUI();
+            });
+          }
+          container.appendChild(card);
+        });
+      }
+
+      // =========================================================================
+      // 7. CORE GAME STATE & WEAPON DEFINITIONS
+      // =========================================================================
+      const WEAPONS = [
+        { name: 'CHAINSWORD', ammoType: null, ammoPerShot: 0, cooldown: 0.34, damage: 24, range: 1.9, spread: 0.14, pellets: 1 },
+        { name: 'BOLTGUN', ammoType: 'bullets', ammoPerShot: 1, cooldown: 0.24, damage: 18, range: 24, spread: 0.03, pellets: 1 },
+        { name: 'POWER SWORD', ammoType: 'shells', ammoPerShot: 1, cooldown: 0.45, damage: 55, range: 2.35, spread: 0.25, pellets: 1 },
+        { name: 'POWER FIST', ammoType: 'shells', ammoPerShot: 2, cooldown: 0.62, damage: 95, range: 2.5, spread: 0.35, pellets: 1 }
+      ];
+
+      const gameState = {
+        mode: 'title', // 'title' | 'playing' | 'paused' | 'intermission' | 'gameover' | 'victory'
+        difficulty: 1, // 0=Neophyte, 1=Initiate, 2=Sword Brethren
+        levelIndex: 0,
+        endlessMode: false,
+        endlessWave: 1,
+        endlessNextWaveTimer: 0,
+        map: [],
+        mapW: 0,
+        mapH: 0,
+        explored: [],
+        doors: {},
+        entities: [],
+        particles: [],
+        showMap: false,
+        hudMsg: '',
+        hudMsgTimer: 0,
+        screenFlash: { r: 0, g: 0, b: 0, a: 0 },
+        levelTime: 0,
+        stats: {
+          kills: 0,
+          totalKills: 0,
+          items: 0,
+          totalItems: 0,
+          secrets: 0,
+          totalSecrets: 0
+        },
+        player: {
+          x: 11.5,
+          y: 20.5,
+          angle: -Math.PI / 2,
+          health: 100,
+          armor: 0,
+          weapon: 1,
+          weaponsOwned: [true, true, false, false],
+          ammo: { bullets: 50, shells: 10 },
+          keys: { yellow: false, red: false },
+          godMode: false,
+          bobPhase: 0,
+          bobAmount: 0,
+          weaponCooldown: 0,
+          muzzleFlash: 0,
+          weaponRecoil: 0,
+          dashCooldown: 0,
+          dashTimer: 0,
+          dashDirX: 0,
+          dashDirY: 0,
+          invulnTimer: 0,
+          faceState: 'normal',
+          faceTimer: 0,
+          faceLookDir: 0
+        }
+      };
+
+      function showHudMessage(text) {
+        gameState.hudMsg = text;
+        gameState.hudMsgTimer = 2.8;
+      }
+
+      function triggerFlash(r, g, b, a = 0.35) {
+        gameState.screenFlash = { r, g, b, a };
+      }
+
+      // =========================================================================
+      // 8. LEVEL LOADING & ENDLESS MODE WAVE SPAWNER
+      // =========================================================================
+      function loadLevel(idx, keepGear = false) {
+        gameState.levelIndex = idx;
+        const lvl = LEVELS[idx];
+        gameState.mapH = lvl.grid.length;
+        gameState.mapW = lvl.grid[0].length;
+        gameState.map = lvl.grid.map(row => [...row]);
+        gameState.explored = Array.from({ length: gameState.mapH }, () => Array(gameState.mapW).fill(false));
+        gameState.doors = {};
+        gameState.entities = [];
+        gameState.particles = [];
+        gameState.levelTime = 0;
+
+        gameState.stats = {
+          kills: 0,
+          totalKills: 0,
+          items: 0,
+          totalItems: 0,
+          secrets: 0,
+          totalSecrets: (lvl.secretWalls || []).length
+        };
+
+        // Register sliding doors
+        for (let y = 0; y < gameState.mapH; y++) {
+          for (let x = 0; x < gameState.mapW; x++) {
+            const tile = gameState.map[y][x];
+            if (tile === 5 || tile === 6 || tile === 7) {
+              gameState.doors[`${x},${y}`] = {
+                x, y,
+                tile,
+                openAmount: 0,
+                state: 'closed',
+                timer: 0
+              };
+            }
+          }
+        }
+
+        // Reset or preserve player gear + apply Mr. Gills' Armory upgrades
+        const p = gameState.player;
+        p.x = lvl.playerStart.x;
+        p.y = lvl.playerStart.y;
+        p.angle = lvl.playerStart.angle;
+        p.keys = { yellow: false, red: false };
+        p.weaponCooldown = 0;
+        p.muzzleFlash = 0;
+        p.weaponRecoil = 0;
+        p.dashCooldown = 0;
+        p.dashTimer = 0;
+        p.invulnTimer = 0;
+
+        if (!keepGear) {
+          p.health = 100;
+          p.armor = armoryShop.artificerArmor ? 150 : 0;
+          p.weaponsOwned = [
+            true,
+            true,
+            armoryShop.ownedPowerSword,
+            armoryShop.ownedPowerFist
+          ];
+          p.weapon = armoryShop.ownedPowerSword ? 2 : 1;
+          p.ammo = {
+            bullets: 50 + armoryShop.extraBolts,
+            shells: 12 + armoryShop.extraCells
+          };
+        } else {
+          if (armoryShop.ownedPowerSword) p.weaponsOwned[2] = true;
+          if (armoryShop.ownedPowerFist) p.weaponsOwned[3] = true;
+        }
+
+        // Spawn map entities
+        const diffScale = gameState.difficulty === 0 ? 0.8 : (gameState.difficulty === 2 ? 1.25 : 1.0);
+        for (const ent of lvl.entities) {
+          const isEnemy = ['trooper', 'imp', 'pinky', 'malakor', 'dark_slayer'].includes(ent.type);
+          if (isEnemy) {
+            const enemy = createEnemyEntity(ent.type, ent.x, ent.y, diffScale);
+            gameState.entities.push(enemy);
+            gameState.stats.totalKills++;
+          } else {
+            const isItem = ent.type !== 'barrel';
+            if (isItem) gameState.stats.totalItems++;
+            gameState.entities.push({
+              id: Math.random(),
+              type: ent.type,
+              x: ent.x,
+              y: ent.y,
+              isEnemy: false,
+              isBoss: false,
+              isItem,
+              collected: false,
+              hp: ent.type === 'barrel' ? 20 : 0,
+              state: 'idle'
+            });
+          }
+        }
+
+        showHudMessage(`ENTERING ${lvl.name}`);
+      }
+
+      const ENDLESS_SPAWNS = [
+        { x: 2.0, y: 2.0 }, { x: 11.5, y: 2.0 }, { x: 20.5, y: 2.0 },
+        { x: 2.0, y: 11.5 }, { x: 20.5, y: 11.5 },
+        { x: 2.0, y: 20.5 }, { x: 11.5, y: 20.5 }, { x: 20.5, y: 20.5 }
+      ];
+
+      function createEnemyEntity(type, x, y, waveScale = 1.0) {
+        const isBoss = type === 'malakor' || type === 'dark_slayer';
+        const hpTable = { trooper: 30, imp: 60, pinky: 120, malakor: 360, dark_slayer: 520 };
+        const speedTable = { trooper: 1.65, imp: 2.0, pinky: 3.0, malakor: 1.5, dark_slayer: 2.2 };
+        const armorTable = { malakor: 0.35, dark_slayer: 0.5 };
+        const rewardTable = { trooper: 15, imp: 30, pinky: 50, malakor: 200, dark_slayer: 350 };
+        const hp = Math.round(hpTable[type] * waveScale);
+
+        return {
+          id: Math.random(),
+          type,
+          x,
+          y,
+          isEnemy: true,
+          isBoss,
+          isItem: false,
+          collected: false,
+          state: 'chase',
+          hp,
+          maxHp: hp,
+          armorMitigation: armorTable[type] || 0,
+          throneReward: rewardTable[type] || 0,
+          speed: speedTable[type] * Math.min(1.45, 1 + (waveScale - 1) * 0.25),
+          animTimer: Math.random() * 2,
+          animFrame: 0,
+          stateTimer: 0,
+          attackCooldown: 0.5 + Math.random() * 0.9
+        };
+      }
+
+      function spawnEndlessWave(wave) {
+        const count = Math.min(16, 3 + wave * 2);
+        const waveScale = 1 + (wave - 1) * 0.08;
+        const pool = ['trooper', 'imp', 'pinky'];
+
+        for (let i = 0; i < count; i++) {
+          const sp = ENDLESS_SPAWNS[(i + wave) % ENDLESS_SPAWNS.length];
+          const jitterX = sp.x + (Math.random() - 0.5) * 0.8;
+          const jitterY = sp.y + (Math.random() - 0.5) * 0.8;
+          let type = 'trooper';
+          if (wave >= 2 && i % 3 === 1) type = 'imp';
+          if (wave >= 3 && i % 4 === 2) type = 'pinky';
+          if (wave >= 4) type = pool[(i + wave) % pool.length];
+
+          const enemy = createEnemyEntity(type, jitterX, jitterY, waveScale);
+          gameState.entities.push(enemy);
+          gameState.stats.totalKills++;
+        }
+
+        if (wave % 3 === 0) {
+          const bossType = wave % 6 === 0 ? 'dark_slayer' : 'malakor';
+          const bossSpawn = ENDLESS_SPAWNS[1];
+          const boss = createEnemyEntity(bossType, bossSpawn.x, bossSpawn.y, waveScale);
+          gameState.entities.push(boss);
+          gameState.stats.totalKills++;
+        }
+
+        const dropSpots = [
+          { type: 'medkit', x: 8.5, y: 11.5 },
+          { type: 'shells', x: 14.5, y: 11.5 },
+          { type: 'clip', x: 11.5, y: 8.5 },
+          { type: 'armor_bonus', x: 11.5, y: 14.5 }
+        ];
+        if (wave === 2) dropSpots.push({ type: 'pickup_chaingun', x: 11.5, y: 11.5 });
+        for (const d of dropSpots) {
+          gameState.entities.push({
+            id: Math.random(),
+            type: d.type,
+            x: d.x,
+            y: d.y,
+            isEnemy: false,
+            isBoss: false,
+            isItem: true,
+            collected: false
+          });
+          gameState.stats.totalItems++;
+        }
+
+        audio.playEnemyAlert();
+        triggerFlash(255, 60, 40, 0.3);
+        showHudMessage(`ENDLESS WAVE ${wave} INCOMING! PURGE THEM ALL!`);
+      }
+
+      function startEndlessMode() {
+        gameState.difficulty = 1;
+        gameState.endlessMode = true;
+        gameState.endlessWave = 1;
+        gameState.endlessNextWaveTimer = 0;
+        audio.init();
+        audio.startMusic();
+        const endlessIdx = LEVELS.findIndex(l => l.id === 'ENDLESS');
+        loadLevel(endlessIdx, false);
+        spawnEndlessWave(1);
+        gameState.mode = 'playing';
+
+        document.getElementById('title-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('intermission-screen').classList.add('hidden');
+        document.getElementById('pause-screen').classList.add('hidden');
+        document.getElementById('top-controls').classList.remove('hidden');
+
+        if (canvas.requestPointerLock) {
+          try { canvas.requestPointerLock(); } catch (_) {}
+        }
+      }
+
+      // =========================================================================
+      // 9. COLLISION, LINE OF SIGHT, DOORS & COMBAT HELPERS
+      // =========================================================================
+      function isTileBlocking(tx, ty) {
+        if (tx < 0 || ty < 0 || tx >= gameState.mapW || ty >= gameState.mapH) return true;
+        const tile = gameState.map[ty][tx];
+        if (tile === 0) return false;
+        if (tile === 5 || tile === 6 || tile === 7) {
+          const door = gameState.doors[`${tx},${ty}`];
+          return !door || door.openAmount < 0.72;
+        }
+        return true;
+      }
+
+      function canMoveTo(nx, ny, radius = 0.28) {
+        return (
+          !isTileBlocking(Math.floor(nx - radius), Math.floor(ny - radius)) &&
+          !isTileBlocking(Math.floor(nx + radius), Math.floor(ny - radius)) &&
+          !isTileBlocking(Math.floor(nx - radius), Math.floor(ny + radius)) &&
+          !isTileBlocking(Math.floor(nx + radius), Math.floor(ny + radius))
+        );
+      }
+
+      function hasLineOfSight(x0, y0, x1, y1) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.ceil(dist * 4);
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const tx = Math.floor(x0 + dx * t);
+          const ty = Math.floor(y0 + dy * t);
+          if (isTileBlocking(tx, ty)) return false;
+        }
+        return true;
+      }
+
+      function damagePlayer(amount) {
+        const p = gameState.player;
+        if (p.godMode || p.invulnTimer > 0 || gameState.mode !== 'playing') return;
+
+        const diffMult = gameState.difficulty === 0 ? 0.65 : (gameState.difficulty === 2 ? 1.35 : 1.0);
+        const dmg = Math.max(1, Math.round(amount * diffMult));
+
+        const absorbed = Math.min(p.armor, Math.ceil(dmg * 0.45));
+        p.armor -= absorbed;
+        p.health = Math.max(0, p.health - (dmg - absorbed));
+
+        p.faceState = 'hurt';
+        p.faceTimer = 0.65;
+        triggerFlash(220, 20, 20, 0.42);
+        audio.playPlayerHurt();
+
+        if (p.health <= 0) {
+          gameState.mode = 'gameover';
+          if (document.pointerLockElement) document.exitPointerLock();
+          document.getElementById('end-title').textContent = gameState.endlessMode
+            ? `ENDLESS WAVE ${gameState.endlessWave}`
+            : 'FALLEN IN BATTLE';
+          document.getElementById('end-subtitle').textContent = gameState.endlessMode
+            ? `TOTAL HERETICS PURGED: ${gameState.stats.kills}`
+            : `${LEVELS[gameState.levelIndex].name} - DUTY ETERNAL`;
+          document.getElementById('end-desc').textContent = gameState.endlessMode
+            ? `You survived ${gameState.endlessWave} waves in the Eternal Crucible and purged ${gameState.stats.kills} enemies! Your earned Thrones remain in Mr. Gills' Armory.`
+            : 'The traitors and daemons overwhelmed your position. No fear! No remorse! No mercy!';
+          document.getElementById('end-screen').classList.remove('hidden');
+          document.getElementById('top-controls').classList.add('hidden');
+        }
+      }
+
+      function damageEntity(ent, rawDmg) {
+        if (!ent || ent.state === 'dead') return;
+        const mitigated = Math.max(1, Math.round(rawDmg * (1 - (ent.armorMitigation || 0))));
+        ent.hp -= mitigated;
+
+        if (ent.type === 'barrel') {
+          if (ent.hp <= 0) {
+            ent.state = 'dead';
+            ent.collected = true;
+            audio.playExplosion();
+            triggerFlash(255, 160, 40, 0.45);
+            gameState.particles.push({ x: ent.x, y: ent.y, type: 'puff', timer: 0.4 });
+            // Splash damage
+            for (const other of gameState.entities) {
+              if (other !== ent && other.isEnemy && other.state !== 'dead') {
+                const d = Math.hypot(other.x - ent.x, other.y - ent.y);
+                if (d < 3.2) damageEntity(other, Math.round(90 * (1 - d / 3.2)));
+              }
+            }
+            const pd = Math.hypot(gameState.player.x - ent.x, gameState.player.y - ent.y);
+            if (pd < 2.8) damagePlayer(Math.round(45 * (1 - pd / 2.8)));
+          }
+          return;
+        }
+
+        if (ent.hp <= 0) {
+          ent.hp = 0;
+          ent.state = 'dead';
+          ent.stateTimer = 0;
+          gameState.stats.kills++;
+          const reward = ent.throneReward || 15;
+          armoryShop.thrones += reward;
+          audio.playEnemyDeath(ent.isBoss);
+          if (ent.isBoss) {
+            triggerFlash(255, 190, 60, 0.4);
+            const bossName = ent.type === 'dark_slayer' ? 'THE DARK SLAYER' : 'MALAKOR THE DAEMON GENERAL';
+            showHudMessage(`${bossName} VANQUISHED! +${reward} THRONES!`);
+          }
+        } else {
+          ent.state = 'hurt';
+          ent.stateTimer = 0.22;
+        }
+      }
+
+      function interactFront() {
+        const p = gameState.player;
+        const checkDist = [0.85, 1.45];
+        for (const d of checkDist) {
+          const tx = Math.floor(p.x + Math.cos(p.angle) * d);
+          const ty = Math.floor(p.y + Math.sin(p.angle) * d);
+          if (tx < 0 || ty < 0 || tx >= gameState.mapW || ty >= gameState.mapH) continue;
+          const tile = gameState.map[ty][tx];
+
+          // Sliding & Keycard Doors
+          if (tile === 5 || tile === 6 || tile === 7) {
+            if (tile === 6 && !p.keys.yellow) {
+              showHudMessage('REQUIRES GOLD SEAL KEYCARD!');
+              return;
+            }
+            if (tile === 7 && !p.keys.red) {
+              showHudMessage('REQUIRES CRIMSON SEAL KEYCARD!');
+              return;
+            }
+            const door = gameState.doors[`${tx},${ty}`];
+            if (door && door.state === 'closed') {
+              door.state = 'opening';
+              audio.playDoor();
+              showHudMessage('BLAST DOOR UNSEALED');
+            }
+            return;
+          }
+
+          // Crusade Sanctification Altar (Exit)
+          if (tile === 8) {
+            const livingBoss = gameState.entities.find(e => e.isBoss && e.state !== 'dead');
+            if (livingBoss) {
+              const bName = livingBoss.type === 'dark_slayer' ? 'THE DARK SLAYER' : 'MALAKOR THE DAEMON GENERAL';
+              showHudMessage(`SLAY ${bName} BEFORE SANCTIFYING THE ALTAR!`);
+              return;
+            }
+            completeLevel();
+            return;
+          }
+
+          // Secret Pushwalls
+          const lvl = LEVELS[gameState.levelIndex];
+          if (lvl.secretWalls) {
+            const sec = lvl.secretWalls.find(s => s.x === tx && s.y === ty && !s.found);
+            if (sec) {
+              sec.found = true;
+              gameState.map[ty][tx] = 0;
+              gameState.stats.secrets++;
+              audio.playDoor();
+              triggerFlash(120, 200, 255, 0.25);
+              showHudMessage('HIDDEN RELIQUARY SHRINE REVEALED!');
+              return;
+            }
+          }
+        }
+      }
+
+      function triggerDash() {
+        const p = gameState.player;
+        if (p.dashCooldown > 0 || p.dashTimer > 0) return;
+
+        let moveForward = 0;
+        let moveStrafe = 0;
+        if (keys['KeyW'] || keys['ArrowUp'] || touchState.forward) moveForward += 1;
+        if (keys['KeyS'] || keys['ArrowDown'] || touchState.backward) moveForward -= 1;
+        if (keys['KeyD']) moveStrafe += 1;
+        if (keys['KeyA']) moveStrafe -= 1;
+
+        const cos = Math.cos(p.angle);
+        const sin = Math.sin(p.angle);
+        let dx = cos * moveForward - sin * moveStrafe;
+        let dy = sin * moveForward + cos * moveStrafe;
+        if (Math.hypot(dx, dy) < 0.01) {
+          dx = cos;
+          dy = sin;
+        } else {
+          const len = Math.hypot(dx, dy);
+          dx /= len;
+          dy /= len;
+        }
+
+        p.dashDirX = dx;
+        p.dashDirY = dy;
+        p.dashTimer = 0.16;
+        p.dashCooldown = 1.05;
+        p.invulnTimer = 0.26;
+        audio.playDash();
+        triggerFlash(150, 210, 255, 0.16);
+      }
+
+      function fireWeapon() {
+        const p = gameState.player;
+        if (p.weaponCooldown > 0) return;
+        const w = WEAPONS[p.weapon];
+        if (w.ammoType && p.ammo[w.ammoType] < w.ammoPerShot) {
+          showHudMessage('OUT OF MUNITIONS! SWITCHING TO CHAINSWORD');
+          p.weapon = 0;
+          return;
+        }
+
+        if (w.ammoType) {
+          p.ammo[w.ammoType] -= w.ammoPerShot;
+        }
+
+        p.weaponCooldown = w.cooldown;
+        p.muzzleFlash = 0.1;
+        p.weaponRecoil = 1.0;
+        audio.playWeapon(p.weapon);
+
+        // Alert nearby enemies on gunfire
+        if (w.ammoType) {
+          for (const ent of gameState.entities) {
+            if (ent.isEnemy && ent.state === 'idle') {
+              const dist = Math.hypot(ent.x - p.x, ent.y - p.y);
+              if (dist < 14 && hasLineOfSight(p.x, p.y, ent.x, ent.y)) {
+                ent.state = 'chase';
+                audio.playEnemyAlert();
+              }
+            }
+          }
+        }
+
+        // Hitscan ray check
+        const rayAngle = p.angle + (Math.random() - 0.5) * w.spread;
+        const rdx = Math.cos(rayAngle);
+        const rdy = Math.sin(rayAngle);
+
+        let bestEntity = null;
+        let bestDist = w.range;
+
+        // Check wall distance along ray
+        let wallDist = w.range;
+        for (let step = 0.2; step <= w.range; step += 0.12) {
+          const wx = p.x + rdx * step;
+          const wy = p.y + rdy * step;
+          if (isTileBlocking(Math.floor(wx), Math.floor(wy))) {
+            wallDist = step;
+            break;
+          }
+        }
+        bestDist = wallDist;
+
+        for (const ent of gameState.entities) {
+          if (ent.collected || ent.state === 'dead') continue;
+          if (!ent.isEnemy && ent.type !== 'barrel') continue;
+
+          const ex = ent.x - p.x;
+          const ey = ent.y - p.y;
+          const proj = ex * rdx + ey * rdy;
+          if (proj <= 0 || proj > bestDist) continue;
+
+          const perp = Math.abs(ex * rdy - ey * rdx);
+          const hitRadius = ent.isBoss ? 0.62 : (w.ammoType === null ? 0.52 : 0.38);
+          if (perp <= hitRadius) {
+            bestDist = proj;
+            bestEntity = ent;
+          }
+        }
+
+        if (bestEntity) {
+          damageEntity(bestEntity, w.damage);
+          gameState.particles.push({
+            x: bestEntity.x - rdx * 0.15,
+            y: bestEntity.y - rdy * 0.15,
+            type: bestEntity.type === 'barrel' ? 'puff' : 'blood',
+            timer: 0.25
+          });
+        } else if (wallDist < w.range) {
+          gameState.particles.push({
+            x: p.x + rdx * (wallDist - 0.1),
+            y: p.y + rdy * (wallDist - 0.1),
+            type: 'puff',
+            timer: 0.22
+          });
+        }
+      }
+
+      function completeLevel() {
+        if (document.pointerLockElement) document.exitPointerLock();
+        const s = gameState.stats;
+        const killPct = s.totalKills ? Math.round((s.kills / s.totalKills) * 100) : 100;
+        const itemPct = s.totalItems ? Math.round((s.items / s.totalItems) * 100) : 100;
+        const secPct = s.totalSecrets ? Math.round((s.secrets / s.totalSecrets) * 100) : 100;
+        const mins = String(Math.floor(gameState.levelTime / 60)).padStart(2, '0');
+        const secs = String(Math.floor(gameState.levelTime % 60)).padStart(2, '0');
+
+        const campaignCount = LEVELS.filter(l => l.id !== 'ENDLESS').length;
+        if (gameState.levelIndex + 1 >= campaignCount) {
+          gameState.mode = 'victory';
+          document.getElementById('end-title').textContent = 'CRUSADE VICTORIOUS!';
+          document.getElementById('end-subtitle').textContent = 'THE DARK SLAYER HAS FALLEN';
+          document.getElementById('end-desc').textContent =
+            `You purged ${killPct}% of all heretics and daemons across the Warp Cathedral! Your earned Thrones (${armoryShop.thrones}) await in Mr. Gills' Armory.`;
+          document.getElementById('end-screen').classList.remove('hidden');
+          document.getElementById('top-controls').classList.add('hidden');
+        } else {
+          gameState.mode = 'intermission';
+          document.getElementById('inter-title').textContent = `${LEVELS[gameState.levelIndex].name} PURGED`;
+          document.getElementById('inter-kills').textContent = `${killPct}% (${s.kills}/${s.totalKills})`;
+          document.getElementById('inter-items').textContent = `${itemPct}% (${s.items}/${s.totalItems})`;
+          document.getElementById('inter-secrets').textContent = `${secPct}% (${s.secrets}/${s.totalSecrets})`;
+          document.getElementById('inter-time').textContent = `${mins}:${secs}`;
+          document.getElementById('intermission-screen').classList.remove('hidden');
+          document.getElementById('top-controls').classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 10. SIMULATION UPDATE LOOP
+      // =========================================================================
+      const keys = {};
+      const touchState = { forward: false, backward: false, left: false, right: false, fire: false };
+      let cheatBuffer = '';
+
+      function updateGame(dt) {
+        if (gameState.mode !== 'playing') return;
+
+        gameState.levelTime += dt;
+        const p = gameState.player;
+
+        if (gameState.hudMsgTimer > 0) gameState.hudMsgTimer -= dt;
+        if (gameState.screenFlash.a > 0) {
+          gameState.screenFlash.a = Math.max(0, gameState.screenFlash.a - dt * 1.4);
+        }
+        if (p.weaponCooldown > 0) p.weaponCooldown = Math.max(0, p.weaponCooldown - dt);
+        if (p.muzzleFlash > 0) p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
+        if (p.weaponRecoil > 0) p.weaponRecoil = Math.max(0, p.weaponRecoil - dt * 5);
+        if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+        if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+
+        if (p.faceTimer > 0) {
+          p.faceTimer -= dt;
+          if (p.faceTimer <= 0) p.faceState = 'normal';
+        } else if (Math.random() < dt * 0.8) {
+          p.faceLookDir = [-1, 0, 1][Math.floor(Math.random() * 3)];
+        }
+
+        // Turning
+        const turnSpeed = 2.6;
+        if (keys['ArrowLeft'] || touchState.left) p.angle -= turnSpeed * dt;
+        if (keys['ArrowRight'] || touchState.right) p.angle += turnSpeed * dt;
+
+        // Movement & Dash
+        let moving = false;
+        if (p.dashTimer > 0) {
+          p.dashTimer -= dt;
+          const dashSpeed = 12.5;
+          const nx = p.x + p.dashDirX * dashSpeed * dt;
+          const ny = p.y + p.dashDirY * dashSpeed * dt;
+          if (canMoveTo(nx, p.y)) p.x = nx;
+          if (canMoveTo(p.x, ny)) p.y = ny;
+          moving = true;
+        } else {
+          let forward = 0;
+          let strafe = 0;
+          if (keys['KeyW'] || keys['ArrowUp'] || touchState.forward) forward += 1;
+          if (keys['KeyS'] || keys['ArrowDown'] || touchState.backward) forward -= 1;
+          if (keys['KeyD']) strafe += 1;
+          if (keys['KeyA']) strafe -= 1;
+
+          if (forward !== 0 || strafe !== 0) {
+            const len = Math.hypot(forward, strafe);
+            forward /= len;
+            strafe /= len;
+            const moveSpeed = 4.4;
+            const cos = Math.cos(p.angle);
+            const sin = Math.sin(p.angle);
+            const vx = (cos * forward - sin * strafe) * moveSpeed * dt;
+            const vy = (sin * forward + cos * strafe) * moveSpeed * dt;
+            if (canMoveTo(p.x + vx, p.y)) p.x += vx;
+            if (canMoveTo(p.x, p.y + vy)) p.y += vy;
+            moving = true;
+          }
+        }
+
+        if (moving) {
+          p.bobPhase += dt * 10;
+          p.bobAmount = Math.min(1, p.bobAmount + dt * 6);
+        } else {
+          p.bobAmount = Math.max(0, p.bobAmount - dt * 6);
+        }
+
+        // Reveal explored tiles around player for Auspex map
+        const pxTile = Math.floor(p.x);
+        const pyTile = Math.floor(p.y);
+        for (let dy = -4; dy <= 4; dy++) {
+          for (let dx = -4; dx <= 4; dx++) {
+            const ex = pxTile + dx;
+            const ey = pyTile + dy;
+            if (ex >= 0 && ey >= 0 && ex < gameState.mapW && ey < gameState.mapH) {
+              gameState.explored[ey][ex] = true;
+            }
+          }
+        }
+
+        // Continuous firing if holding mouse button or touch purge
+        if (mouseDown || touchState.fire) {
+          fireWeapon();
+        }
+
+        // Update Doors
+        for (const key in gameState.doors) {
+          const door = gameState.doors[key];
+          if (door.state === 'opening') {
+            door.openAmount = Math.min(1, door.openAmount + dt * 1.8);
+            if (door.openAmount >= 1) {
+              door.state = 'open';
+              door.timer = 4.5;
+            }
+          } else if (door.state === 'open') {
+            door.timer -= dt;
+            if (door.timer <= 0) {
+              const pOnDoor = Math.floor(p.x) === door.x && Math.floor(p.y) === door.y;
+              if (!pOnDoor) door.state = 'closing';
+            }
+          } else if (door.state === 'closing') {
+            door.openAmount = Math.max(0, door.openAmount - dt * 1.8);
+            if (door.openAmount <= 0) door.state = 'closed';
+          }
+        }
+
+        // Update Entities (Pickups & Enemies)
+        for (const ent of gameState.entities) {
+          if (ent.collected) continue;
+
+          if (ent.isItem) {
+            const d = Math.hypot(ent.x - p.x, ent.y - p.y);
+            if (d < 0.68) {
+              let picked = false;
+              let isRelic = false;
+              if (ent.type === 'medkit' && p.health < 100) {
+                p.health = Math.min(100, p.health + 25);
+                showHudMessage('RECOVERED APOTHECARY MEDKIT (+25% HEALTH)');
+                picked = true;
+              } else if (ent.type === 'stimpack' && p.health < 100) {
+                p.health = Math.min(100, p.health + 12);
+                showHudMessage('ADMINISTERED COMBAT STIM (+12% HEALTH)');
+                picked = true;
+              } else if (ent.type === 'green_armor' && p.armor < 100) {
+                p.armor = 100;
+                showHudMessage('EQUIPPED CERAMITE BREASTPLATE (100% ARMOR)');
+                picked = true;
+              } else if (ent.type === 'armor_bonus') {
+                p.armor = Math.min(200, p.armor + 10);
+                showHudMessage('REINFORCED ARMOR SHARD (+10% ARMOR)');
+                picked = true;
+              } else if (ent.type === 'clip') {
+                p.ammo.bullets = Math.min(250, p.ammo.bullets + 20);
+                showHudMessage('ACQUIRED BOLT MAGAZINE (+20 BOLTS)');
+                picked = true;
+              } else if (ent.type === 'shells') {
+                p.ammo.shells = Math.min(80, p.ammo.shells + 8);
+                showHudMessage('ACQUIRED ENERGY CELLS (+8 CELLS)');
+                picked = true;
+              } else if (ent.type === 'pickup_shotgun') {
+                p.weaponsOwned[2] = true;
+                p.weapon = 2;
+                p.ammo.shells = Math.min(80, p.ammo.shells + 8);
+                p.faceState = 'grin';
+                p.faceTimer = 1.1;
+                showHudMessage('RELIC CLAIMED: POWER SWORD!');
+                picked = true;
+                isRelic = true;
+              } else if (ent.type === 'pickup_chaingun') {
+                p.weaponsOwned[3] = true;
+                p.weapon = 3;
+                p.ammo.shells = Math.min(80, p.ammo.shells + 12);
+                p.faceState = 'grin';
+                p.faceTimer = 1.1;
+                showHudMessage('RELIC CLAIMED: POWER FIST!');
+                picked = true;
+                isRelic = true;
+              } else if (ent.type === 'yellow_key') {
+                p.keys.yellow = true;
+                showHudMessage('ACQUIRED GOLD SEAL KEYCARD!');
+                picked = true;
+                isRelic = true;
+              } else if (ent.type === 'red_key') {
+                p.keys.red = true;
+                showHudMessage('ACQUIRED CRIMSON SEAL KEYCARD!');
+                picked = true;
+                isRelic = true;
+              }
+
+              if (picked) {
+                ent.collected = true;
+                gameState.stats.items++;
+                audio.playPickup(isRelic);
+                triggerFlash(255, 210, 90, 0.22);
+              }
+            }
+            continue;
+          }
+
+          if (!ent.isEnemy || ent.state === 'dead') continue;
+
+          ent.animTimer += dt * 4.5;
+          ent.animFrame = Math.floor(ent.animTimer) % 3;
+
+          if (ent.state === 'hurt') {
+            ent.stateTimer -= dt;
+            if (ent.stateTimer <= 0) ent.state = 'chase';
+            continue;
+          }
+
+          const dx = p.x - ent.x;
+          const dy = p.y - ent.y;
+          const dist = Math.hypot(dx, dy);
+          const seesPlayer = dist < 16 && hasLineOfSight(ent.x, ent.y, p.x, p.y);
+
+          if (ent.state === 'idle') {
+            if (seesPlayer) {
+              ent.state = 'chase';
+              audio.playEnemyAlert();
+            }
+            continue;
+          }
+
+          if (ent.state === 'attack') {
+            ent.stateTimer -= dt;
+            if (ent.stateTimer <= 0) {
+              ent.state = 'chase';
+            }
+            continue;
+          }
+
+          // Chase & Attack
+          ent.attackCooldown -= dt;
+          const attackRange = ent.type === 'pinky' ? 1.35 : (ent.isBoss ? 11.0 : 9.5);
+
+          if (seesPlayer && dist <= attackRange && ent.attackCooldown <= 0) {
+            ent.state = 'attack';
+            ent.stateTimer = 0.38;
+            ent.attackCooldown = ent.isBoss ? 1.25 : 1.55;
+
+            if (ent.type === 'trooper') {
+              damagePlayer(8);
+            } else if (ent.type === 'imp') {
+              damagePlayer(14);
+            } else if (ent.type === 'pinky') {
+              damagePlayer(18);
+            } else if (ent.type === 'malakor') {
+              audio.playExplosion();
+              damagePlayer(24);
+            } else if (ent.type === 'dark_slayer') {
+              audio.playExplosion();
+              damagePlayer(30);
+            }
+            continue;
+          }
+
+          // Move toward player
+          if (dist > 0.95) {
+            const vx = (dx / dist) * ent.speed * dt;
+            const vy = (dy / dist) * ent.speed * dt;
+            const r = ent.isBoss ? 0.36 : 0.25;
+            if (canMoveTo(ent.x + vx, ent.y, r)) ent.x += vx;
+            if (canMoveTo(ent.x, ent.y + vy, r)) ent.y += vy;
+          }
+        }
+
+        // Update transient particles
+        for (let i = gameState.particles.length - 1; i >= 0; i--) {
+          gameState.particles[i].timer -= dt;
+          if (gameState.particles[i].timer <= 0) {
+            gameState.particles.splice(i, 1);
+          }
+        }
+
+        // Endless Mode Wave Progression
+        if (gameState.endlessMode) {
+          const livingEnemies = gameState.entities.some(e => e.isEnemy && e.state !== 'dead');
+          if (!livingEnemies) {
+            if (gameState.endlessNextWaveTimer <= 0) {
+              gameState.endlessNextWaveTimer = 2.5;
+              const waveBonus = gameState.endlessWave * 25;
+              armoryShop.thrones += waveBonus;
+              audio.playPickup(true);
+              showHudMessage(`WAVE ${gameState.endlessWave} PURGED! +${waveBonus} THRONES`);
+            } else {
+              gameState.endlessNextWaveTimer -= dt;
+              if (gameState.endlessNextWaveTimer <= 0) {
+                gameState.endlessWave++;
+                gameState.entities = gameState.entities.filter(e => !e.collected && !(e.isEnemy && e.state === 'dead'));
+                spawnEndlessWave(gameState.endlessWave);
+              }
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 11. 3D RAYCASTING ENGINE, SPRITES, FIRST-PERSON WEAPONS & HUD
+      // =========================================================================
+      const zBuffer = new Float32Array(INTERNAL_W);
+
+      function render3DView() {
+        const p = gameState.player;
+        const lvl = LEVELS[gameState.levelIndex];
+        const img = offCtx.createImageData(INTERNAL_W, VIEW_H);
+        const buf = new Uint32Array(img.data.buffer);
+
+        const halfH = VIEW_H >> 1;
+        const [cr, cg, cb] = lvl.ceilColor;
+        const [fr, fg, fb] = lvl.floorColor;
+
+        // Ceiling & Floor vertical gradient
+        for (let y = 0; y < VIEW_H; y++) {
+          let r, g, b;
+          if (y < halfH) {
+            const t = 1 - y / halfH;
+            const shade = 0.25 + 0.75 * t;
+            r = (cr * shade) | 0;
+            g = (cg * shade) | 0;
+            b = (cb * shade) | 0;
+          } else {
+            const t = (y - halfH) / halfH;
+            const shade = 0.22 + 0.78 * t;
+            r = (fr * shade) | 0;
+            g = (fg * shade) | 0;
+            b = (fb * shade) | 0;
+          }
+          const col = (255 << 24) | (b << 16) | (g << 8) | r;
+          buf.fill(col, y * INTERNAL_W, (y + 1) * INTERNAL_W);
+        }
+
+        const dirX = Math.cos(p.angle);
+        const dirY = Math.sin(p.angle);
+        const fov = 0.68;
+        const planeX = -dirY * fov;
+        const planeY = dirX * fov;
+
+        // Cast vertical wall stripes
+        for (let x = 0; x < INTERNAL_W; x++) {
+          const cameraX = (2 * x) / INTERNAL_W - 1;
+          const rayDirX = dirX + planeX * cameraX;
+          const rayDirY = dirY + planeY * cameraX;
+
+          let mapX = Math.floor(p.x);
+          let mapY = Math.floor(p.y);
+
+          const deltaDistX = rayDirX === 0 ? 1e30 : Math.abs(1 / rayDirX);
+          const deltaDistY = rayDirY === 0 ? 1e30 : Math.abs(1 / rayDirY);
+
+          let stepX, sideDistX;
+          if (rayDirX < 0) {
+            stepX = -1;
+            sideDistX = (p.x - mapX) * deltaDistX;
+          } else {
+            stepX = 1;
+            sideDistX = (mapX + 1.0 - p.x) * deltaDistX;
+          }
+
+          let stepY, sideDistY;
+          if (rayDirY < 0) {
+            stepY = -1;
+            sideDistY = (p.y - mapY) * deltaDistY;
+          } else {
+            stepY = 1;
+            sideDistY = (mapY + 1.0 - p.y) * deltaDistY;
+          }
+
+          let hit = 0;
+          let side = 0;
+          let hitTile = 1;
+          let perpWallDist = 1;
+          let wallX = 0;
+
+          let safety = 0;
+          while (hit === 0 && safety++ < 64) {
+            if (sideDistX < sideDistY) {
+              sideDistX += deltaDistX;
+              mapX += stepX;
+              side = 0;
+            } else {
+              sideDistY += deltaDistY;
+              mapY += stepY;
+              side = 1;
+            }
+
+            if (mapX < 0 || mapY < 0 || mapX >= gameState.mapW || mapY >= gameState.mapH) {
+              hit = 1;
+              hitTile = 1;
+              perpWallDist = side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY;
+              break;
+            }
+
+            const tile = gameState.map[mapY][mapX];
+            if (tile > 0) {
+              if (tile === 5 || tile === 6 || tile === 7) {
+                const door = gameState.doors[`${mapX},${mapY}`];
+                const openAmt = door ? door.openAmount : 0;
+                if (openAmt >= 0.98) continue;
+
+                const distMid = side === 0
+                  ? sideDistX - deltaDistX * 0.5
+                  : sideDistY - deltaDistY * 0.5;
+                let wx = side === 0 ? p.y + distMid * rayDirY : p.x + distMid * rayDirX;
+                wx -= Math.floor(wx);
+                if (wx >= openAmt) {
+                  hit = 1;
+                  hitTile = tile;
+                  perpWallDist = distMid;
+                  wallX = wx - openAmt;
+                }
+              } else {
+                hit = 1;
+                hitTile = tile;
+                perpWallDist = side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY;
+                wallX = side === 0 ? p.y + perpWallDist * rayDirY : p.x + perpWallDist * rayDirX;
+                wallX -= Math.floor(wallX);
+              }
+            }
+          }
+
+          perpWallDist = Math.max(0.05, perpWallDist);
+          zBuffer[x] = perpWallDist;
+
+          const lineHeight = Math.floor(VIEW_H / perpWallDist);
+          const drawStart = Math.max(0, -lineHeight / 2 + halfH) | 0;
+          const drawEnd = Math.min(VIEW_H - 1, lineHeight / 2 + halfH) | 0;
+
+          let texX = Math.floor(wallX * TEX_SIZE) & (TEX_SIZE - 1);
+          if ((side === 0 && rayDirX > 0) || (side === 1 && rayDirY < 0)) {
+            texX = TEX_SIZE - texX - 1;
+          }
+
+          const tex = wallTextures[hitTile] || wallTextures[1];
+          const step = TEX_SIZE / lineHeight;
+          let texPos = (drawStart - halfH + lineHeight / 2) * step;
+
+          const sideShade = side === 1 ? 0.78 : 1.0;
+          const distFog = Math.max(0.18, Math.min(1.0, 1.0 - perpWallDist / 22));
+          const shade = sideShade * distFog;
+
+          for (let y = drawStart; y <= drawEnd; y++) {
+            const texY = Math.floor(texPos) & (TEX_SIZE - 1);
+            texPos += step;
+            const src = tex[texY * TEX_SIZE + texX];
+            const r = ((src & 255) * shade) | 0;
+            const g = (((src >> 8) & 255) * shade) | 0;
+            const b = (((src >> 16) & 255) * shade) | 0;
+            buf[y * INTERNAL_W + x] = (255 << 24) | (b << 16) | (g << 8) | r;
+          }
+        }
+
+        offCtx.putImageData(img, 0, 0);
+
+        // Render Sprites (Enemies, Pickups & Particles) sorted far-to-near
+        const renderList = [];
+        for (const ent of gameState.entities) {
+          if (ent.collected) continue;
+          const dx = ent.x - p.x;
+          const dy = ent.y - p.y;
+          renderList.push({ kind: 'entity', ent, distSq: dx * dx + dy * dy });
+        }
+        for (const pt of gameState.particles) {
+          const dx = pt.x - p.x;
+          const dy = pt.y - p.y;
+          renderList.push({ kind: 'particle', pt, distSq: dx * dx + dy * dy });
+        }
+
+        renderList.sort((a, b) => b.distSq - a.distSq);
+
+        const invDet = 1.0 / (planeX * dirY - dirX * planeY);
+
+        for (const item of renderList) {
+          const sx = item.kind === 'entity' ? item.ent.x - p.x : item.pt.x - p.x;
+          const sy = item.kind === 'entity' ? item.ent.y - p.y : item.pt.y - p.y;
+
+          const transformX = invDet * (dirY * sx - dirX * sy);
+          const transformY = invDet * (-planeY * sx + planeX * sy);
+          if (transformY <= 0.12) continue;
+
+          const spriteScreenX = Math.floor((INTERNAL_W / 2) * (1 + transformX / transformY));
+
+          if (item.kind === 'particle') {
+            const pSize = Math.max(2, Math.floor((VIEW_H / transformY) * 0.14));
+            const px = spriteScreenX - (pSize >> 1);
+            const py = halfH - (pSize >> 1);
+            if (spriteScreenX >= 0 && spriteScreenX < INTERNAL_W && transformY < zBuffer[spriteScreenX]) {
+              offCtx.fillStyle = item.pt.type === 'blood' ? '#d91e1e' : '#ffbb55';
+              offCtx.fillRect(px, py, pSize, pSize);
+            }
+            continue;
+          }
+
+          const ent = item.ent;
+          let spriteImg = null;
+          let scale = 1.0;
+
+          if (ent.isEnemy) {
+            const frame = ent.state === 'chase' ? ent.animFrame : 0;
+            spriteImg = spriteCache[`${ent.type}_${ent.state}_${frame}`] || spriteCache[`${ent.type}_idle_0`];
+            scale = ent.isBoss ? 1.24 : 0.96;
+          } else {
+            spriteImg = spriteCache[ent.type];
+            if (ent.type === 'barrel') scale = 0.72;
+            else if (ent.type === 'pickup_shotgun' || ent.type === 'pickup_chaingun') scale = 0.56;
+            else scale = 0.48;
+          }
+
+          if (!spriteImg) continue;
+
+          const fullH = Math.abs(Math.floor(VIEW_H / transformY));
+          const drawH = Math.max(2, Math.floor(fullH * scale));
+          const drawW = drawH;
+
+          const groundY = halfH + (fullH >> 1);
+          const drawStartY = groundY - drawH;
+          const drawStartX = Math.floor(spriteScreenX - drawW / 2);
+          const drawEndX = Math.min(INTERNAL_W - 1, drawStartX + drawW);
+          const clippedStartX = Math.max(0, drawStartX);
+
+          const fog = Math.max(0.22, Math.min(1, 1 - transformY / 22));
+          offCtx.save();
+          offCtx.globalAlpha = fog;
+
+          for (let stripe = clippedStartX; stripe <= drawEndX; stripe++) {
+            if (transformY < zBuffer[stripe]) {
+              const texU = Math.floor(((stripe - drawStartX) / drawW) * spriteImg.width);
+              offCtx.drawImage(
+                spriteImg,
+                texU, 0, 1, spriteImg.height,
+                stripe, drawStartY, 1, drawH
+              );
+            }
+          }
+          offCtx.restore();
+        }
+      }
+
+      function renderWeapon() {
+        const p = gameState.player;
+        const bobX = Math.cos(p.bobPhase * 0.5) * 7 * p.bobAmount;
+        const bobY = Math.abs(Math.sin(p.bobPhase)) * 7 * p.bobAmount + p.weaponRecoil * 12;
+        const cx = (INTERNAL_W >> 1) + bobX;
+        const baseY = VIEW_H + bobY;
+
+        offCtx.save();
+
+        if (p.weapon === 0) {
+          // 1: BLACK TEMPLAR CHAINSWORD (Hazard-striped Motorized Chainblade)
+          const swing = p.weaponRecoil * 24;
+          offCtx.translate(cx + 34 - swing, baseY - 10 - swing * 0.4);
+          offCtx.rotate(-0.32 - p.weaponRecoil * 0.35);
+
+          // Motorized Casing
+          offCtx.fillStyle = '#1f2226';
+          offCtx.fillRect(-12, -96, 22, 78);
+          // Yellow & Black Hazard Stripes
+          offCtx.fillStyle = '#d99e26';
+          offCtx.fillRect(-10, -90, 18, 66);
+          offCtx.fillStyle = '#141517';
+          for (let y = -86; y < -26; y += 12) {
+            offCtx.fillRect(-10, y, 18, 5);
+          }
+          // Animated Saw Teeth
+          const toothShift = Math.floor(performance.now() / 55) % 8;
+          offCtx.fillStyle = '#cfd6de';
+          for (let y = -94 + toothShift; y < -24; y += 8) {
+            offCtx.beginPath();
+            offCtx.moveTo(-12, y);
+            offCtx.lineTo(-18, y + 3);
+            offCtx.lineTo(-12, y + 6);
+            offCtx.fill();
+          }
+          // Gold Crossguard & Black Templar Gauntlet
+          offCtx.fillStyle = '#d4a342';
+          offCtx.fillRect(-18, -20, 34, 6);
+          offCtx.fillStyle = '#1a1c20';
+          offCtx.fillRect(-14, -14, 26, 24);
+          offCtx.fillStyle = '#ffffff';
+          offCtx.fillRect(-3, -10, 4, 12);
+          offCtx.fillRect(-7, -6, 12, 4);
+        } else if (p.weapon === 1) {
+          // 2: CLASSIC VERTICAL GODWYN-PATTERN RED BOLTGUN
+          if (p.muzzleFlash > 0) {
+            offCtx.fillStyle = '#ff6600';
+            offCtx.beginPath();
+            offCtx.arc(cx, baseY - 76, 18, 0, Math.PI * 2);
+            offCtx.fill();
+            offCtx.fillStyle = '#ffee77';
+            offCtx.beginPath();
+            offCtx.arc(cx, baseY - 76, 10, 0, Math.PI * 2);
+            offCtx.fill();
+          }
+
+          // Heavy Muzzle Brake & Upper Shroud
+          offCtx.fillStyle = '#2b2e33';
+          offCtx.fillRect(cx - 8, baseY - 74, 16, 14);
+          offCtx.fillStyle = '#15171a';
+          offCtx.fillRect(cx - 4, baseY - 72, 8, 6);
+
+          // Classic Crimson Red Ceramite Casing
+          offCtx.fillStyle = '#9e1b1b';
+          offCtx.fillRect(cx - 12, baseY - 60, 24, 38);
+          offCtx.fillStyle = '#c42727';
+          offCtx.fillRect(cx - 8, baseY - 58, 16, 34);
+
+          // Gold Aquila Trim & Front Sight
+          offCtx.fillStyle = '#d4a342';
+          offCtx.fillRect(cx - 2, baseY - 78, 4, 5);
+          offCtx.fillRect(cx - 12, baseY - 60, 24, 3);
+          offCtx.fillRect(cx - 12, baseY - 25, 24, 3);
+
+          // White Black Templar Maltese Cross Emblem
+          offCtx.fillStyle = '#f2f2f2';
+          offCtx.fillRect(cx - 2, baseY - 49, 4, 14);
+          offCtx.fillRect(cx - 7, baseY - 44, 14, 4);
+
+          // Black Templar Ceramite Gauntlet Grip
+          offCtx.fillStyle = '#1b1d21';
+          offCtx.fillRect(cx - 14, baseY - 22, 28, 26);
+          offCtx.fillStyle = '#363a42';
+          offCtx.fillRect(cx - 10, baseY - 19, 20, 6);
+        } else if (p.weapon === 2) {
+          // 3: RELIC POWER SWORD (Crackling Blue Disruptor Broadsword)
+          const slash = p.weaponRecoil * 26;
+          offCtx.translate(cx + 28 - slash, baseY - 8 - slash * 0.45);
+          offCtx.rotate(-0.26 - p.weaponRecoil * 0.4);
+
+          // Energy Glow Aura
+          offCtx.fillStyle = 'rgba(71, 209, 255, 0.32)';
+          offCtx.beginPath();
+          offCtx.moveTo(0, -106);
+          offCtx.lineTo(13, -22);
+          offCtx.lineTo(-13, -22);
+          offCtx.closePath();
+          offCtx.fill();
+
+          // Disruptor Blade
+          offCtx.fillStyle = '#a8ecff';
+          offCtx.beginPath();
+          offCtx.moveTo(0, -100);
+          offCtx.lineTo(8, -22);
+          offCtx.lineTo(-8, -22);
+          offCtx.closePath();
+          offCtx.fill();
+          offCtx.fillStyle = '#ffffff';
+          offCtx.fillRect(-2, -92, 4, 68);
+
+          // Ornate Gold Crossguard & Black Templar Gauntlet
+          offCtx.fillStyle = '#e0a82e';
+          offCtx.fillRect(-22, -22, 44, 6);
+          offCtx.fillStyle = '#1b1d21';
+          offCtx.fillRect(-13, -16, 26, 26);
+        } else if (p.weapon === 3) {
+          // 4: CERAMITE POWER FIST
+          const punch = p.weaponRecoil * 24;
+          const fx = cx + 22 - punch * 0.5;
+          const fy = baseY - 46 - punch;
+
+          if (p.muzzleFlash > 0) {
+            offCtx.strokeStyle = '#5ce1ff';
+            offCtx.lineWidth = 3;
+            offCtx.beginPath();
+            offCtx.arc(fx, fy - 12, 28, 0, Math.PI * 2);
+            offCtx.stroke();
+          }
+
+          // Massive Ceramite Gauntlet
+          offCtx.fillStyle = '#1b1d21';
+          offCtx.fillRect(fx - 22, fy - 16, 44, 64);
+          offCtx.strokeStyle = '#d4a342';
+          offCtx.lineWidth = 2;
+          offCtx.strokeRect(fx - 21, fy - 15, 42, 62);
+
+          // Power Field Knuckle Generators
+          offCtx.fillStyle = '#47d1ff';
+          for (let kx = -16; kx <= 10; kx += 9) {
+            offCtx.fillRect(fx + kx, fy - 19, 6, 6);
+          }
+
+          // White Maltese Cross on Backhand
+          offCtx.fillStyle = '#f2f2f2';
+          offCtx.fillRect(fx - 3, fy + 2, 6, 18);
+          offCtx.fillRect(fx - 9, fy + 8, 18, 6);
+        }
+
+        offCtx.restore();
+      }
+
+      function renderStatusBar() {
+        const p = gameState.player;
+        const y0 = VIEW_H;
+
+        // Metal HUD Backing
+        offCtx.fillStyle = '#262324';
+        offCtx.fillRect(0, y0, INTERNAL_W, HUD_H);
+        offCtx.fillStyle = '#4d4648';
+        offCtx.fillRect(0, y0, INTERNAL_W, 2);
+
+        const drawSlot = (x, w) => {
+          offCtx.fillStyle = '#171516';
+          offCtx.fillRect(x, y0 + 4, w, HUD_H - 8);
+          offCtx.strokeStyle = '#5c5355';
+          offCtx.lineWidth = 1;
+          offCtx.strokeRect(x + 0.5, y0 + 4.5, w - 1, HUD_H - 9);
+        };
+
+        drawSlot(4, 66);     // AMMO
+        drawSlot(74, 72);    // HEALTH
+        drawSlot(150, 62);   // ARMS
+        drawSlot(216, 48);   // BLACK TEMPLAR HELMET PORTRAIT
+        drawSlot(268, 72);   // ARMOR
+        drawSlot(344, 34);   // SEALS (KEYS)
+        drawSlot(382, 94);   // SECTOR / WAVE / THRONES
+
+        offCtx.textAlign = 'center';
+
+        // 1. AMMO
+        const curWpn = WEAPONS[p.weapon];
+        const ammoVal = curWpn.ammoType ? p.ammo[curWpn.ammoType] : 'INF';
+        offCtx.fillStyle = '#d92626';
+        offCtx.font = 'bold 16px Courier New';
+        offCtx.fillText(String(ammoVal), 37, y0 + 23);
+        offCtx.fillStyle = '#a89f9c';
+        offCtx.font = 'bold 8px Courier New';
+        offCtx.fillText(curWpn.ammoType === 'shells' ? 'CELLS' : 'BOLTS', 37, y0 + 35);
+
+        // 2. HEALTH
+        offCtx.fillStyle = p.health <= 25 ? '#ff3333' : '#d92626';
+        offCtx.font = 'bold 16px Courier New';
+        offCtx.fillText(`${p.health}%`, 110, y0 + 23);
+        offCtx.fillStyle = '#a89f9c';
+        offCtx.font = 'bold 8px Courier New';
+        offCtx.fillText('VITALITY', 110, y0 + 35);
+
+        // 3. ARMS (1-4)
+        offCtx.fillStyle = '#a89f9c';
+        offCtx.font = 'bold 8px Courier New';
+        offCtx.fillText('ARSENAL', 181, y0 + 13);
+        for (let i = 0; i < 4; i++) {
+          const ax = 158 + i * 14;
+          offCtx.fillStyle = p.weapon === i ? '#ffd000' : (p.weaponsOwned[i] ? '#e6e6e6' : '#4a4545');
+          offCtx.font = 'bold 12px Courier New';
+          offCtx.fillText(String(i + 1), ax, y0 + 30);
+        }
+
+        // 4. BLACK TEMPLAR MK.VII HELMET PORTRAIT
+        const fx = 240;
+        const fy = y0 + 22;
+        offCtx.fillStyle = p.godMode ? '#ffd24c' : '#1b1d21';
+        offCtx.beginPath();
+        offCtx.arc(fx, fy, 15, 0, Math.PI * 2);
+        offCtx.fill();
+        offCtx.strokeStyle = '#6e6a63';
+        offCtx.lineWidth = 1.5;
+        offCtx.stroke();
+
+        // White Forehead Maltese Cross
+        offCtx.fillStyle = '#f2f2f2';
+        offCtx.fillRect(fx - 1.5, fy - 12, 3, 7);
+        offCtx.fillRect(fx - 3.5, fy - 10, 7, 3);
+
+        // Glowing Red Optical Lenses (shift slightly when scanning)
+        const lookShift = p.faceLookDir * 1.2;
+        offCtx.fillStyle = p.faceState === 'grin' ? '#ffaa00' : '#ff2424';
+        offCtx.fillRect(fx - 9 + lookShift, fy - 3, 6, 3);
+        offCtx.fillRect(fx + 3 + lookShift, fy - 3, 6, 3);
+
+        // Vox Grille Mouthplate
+        offCtx.fillStyle = '#4a4e54';
+        offCtx.beginPath();
+        offCtx.moveTo(fx - 7, fy + 4);
+        offCtx.lineTo(fx + 7, fy + 4);
+        offCtx.lineTo(fx + 5, fy + 12);
+        offCtx.lineTo(fx - 5, fy + 12);
+        offCtx.closePath();
+        offCtx.fill();
+
+        // Battle damage scratches when injured
+        if (p.health < 60) {
+          offCtx.strokeStyle = '#b81d1d';
+          offCtx.lineWidth = 1;
+          offCtx.beginPath();
+          offCtx.moveTo(fx - 10, fy - 7);
+          offCtx.lineTo(fx - 3, fy + 2);
+          offCtx.stroke();
+        }
+
+        // 5. ARMOR
+        offCtx.fillStyle = '#47b8ff';
+        offCtx.font = 'bold 16px Courier New';
+        offCtx.fillText(`${p.armor}%`, 304, y0 + 23);
+        offCtx.fillStyle = '#a89f9c';
+        offCtx.font = 'bold 8px Courier New';
+        offCtx.fillText('CERAMITE', 304, y0 + 35);
+
+        // 6. SEALS (KEYCARDS)
+        if (p.keys.yellow) {
+          offCtx.fillStyle = '#ffd24c';
+          offCtx.fillRect(351, y0 + 9, 20, 10);
+        }
+        if (p.keys.red) {
+          offCtx.fillStyle = '#ff3b3b';
+          offCtx.fillRect(351, y0 + 24, 20, 10);
+        }
+
+        // 7. SECTOR / ENDLESS WAVE & THRONES
+        offCtx.fillStyle = '#e6b84c';
+        offCtx.font = 'bold 10px Courier New';
+        offCtx.fillText(
+          gameState.endlessMode ? `WAVE ${gameState.endlessWave}` : LEVELS[gameState.levelIndex].id,
+          429,
+          y0 + 14
+        );
+        offCtx.fillStyle = '#ffd000';
+        offCtx.font = 'bold 9px Courier New';
+        offCtx.fillText(`💰${armoryShop.thrones}`, 429, y0 + 25);
+        offCtx.fillStyle = '#b5aca4';
+        offCtx.fillText(
+          gameState.endlessMode ? `PURGED:${gameState.stats.kills}` : `K:${gameState.stats.kills}/${gameState.stats.totalKills}`,
+          429,
+          y0 + 36
+        );
+      }
+
+      function renderAutomap() {
+        if (!gameState.showMap) return;
+        const p = gameState.player;
+        const scale = 8;
+        const mapPxW = gameState.mapW * scale;
+        const mapPxH = gameState.mapH * scale;
+        const ox = (INTERNAL_W - mapPxW) >> 1;
+        const oy = (VIEW_H - mapPxH) >> 1;
+
+        offCtx.fillStyle = 'rgba(8, 8, 10, 0.86)';
+        offCtx.fillRect(ox - 6, oy - 6, mapPxW + 12, mapPxH + 12);
+        offCtx.strokeStyle = '#9c3b3b';
+        offCtx.strokeRect(ox - 6, oy - 6, mapPxW + 12, mapPxH + 12);
+
+        for (let y = 0; y < gameState.mapH; y++) {
+          for (let x = 0; x < gameState.mapW; x++) {
+            if (!gameState.explored[y][x]) continue;
+            const tile = gameState.map[y][x];
+            if (tile === 0) {
+              offCtx.fillStyle = '#1b1a1c';
+            } else if (tile === 5) {
+              offCtx.fillStyle = '#b88a35';
+            } else if (tile === 6) {
+              offCtx.fillStyle = '#ffd24c';
+            } else if (tile === 7) {
+              offCtx.fillStyle = '#ff3b3b';
+            } else if (tile === 8) {
+              offCtx.fillStyle = '#36d964';
+            } else {
+              offCtx.fillStyle = '#8f2d2d';
+            }
+            offCtx.fillRect(ox + x * scale, oy + y * scale, scale, scale);
+          }
+        }
+
+        // Player arrow
+        const px = ox + p.x * scale;
+        const py = oy + p.y * scale;
+        offCtx.strokeStyle = '#ffffff';
+        offCtx.lineWidth = 1.5;
+        offCtx.beginPath();
+        offCtx.moveTo(px + Math.cos(p.angle) * 6, py + Math.sin(p.angle) * 6);
+        offCtx.lineTo(px + Math.cos(p.angle + 2.4) * 5, py + Math.sin(p.angle + 2.4) * 5);
+        offCtx.lineTo(px + Math.cos(p.angle - 2.4) * 5, py + Math.sin(p.angle - 2.4) * 5);
+        offCtx.closePath();
+        offCtx.stroke();
+      }
+
+      function renderOverlays() {
+        const p = gameState.player;
+
+        // Crosshair
+        const cx = INTERNAL_W >> 1;
+        const cy = VIEW_H >> 1;
+        offCtx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        offCtx.fillRect(cx - 4, cy, 3, 1);
+        offCtx.fillRect(cx + 2, cy, 3, 1);
+        offCtx.fillRect(cx, cy - 4, 1, 3);
+        offCtx.fillRect(cx, cy + 2, 1, 3);
+
+        // Boss Health Bar at top of viewport when boss is active
+        const activeBoss = gameState.entities.find(e => e.isBoss && e.state !== 'dead' && e.state !== 'idle');
+        if (activeBoss) {
+          const bw = 220;
+          const bx = (INTERNAL_W - bw) >> 1;
+          const by = 18;
+          offCtx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+          offCtx.fillRect(bx - 2, by - 2, bw + 4, 10);
+          const pct = Math.max(0, activeBoss.hp / activeBoss.maxHp);
+          offCtx.fillStyle = '#d92626';
+          offCtx.fillRect(bx, by, Math.floor(bw * pct), 6);
+          offCtx.fillStyle = '#ffd27d';
+          offCtx.font = 'bold 8px Courier New';
+          offCtx.textAlign = 'center';
+          const title = activeBoss.type === 'dark_slayer' ? 'THE DARK SLAYER (HEAVY ARMOR)' : 'MALAKOR THE DAEMON GENERAL';
+          offCtx.fillText(title, INTERNAL_W >> 1, by - 4);
+        }
+
+        // HUD Notification Banner
+        if (gameState.hudMsgTimer > 0 && gameState.hudMsg) {
+          offCtx.fillStyle = '#ffd27d';
+          offCtx.font = 'bold 9px Courier New';
+          offCtx.textAlign = 'left';
+          offCtx.fillText(gameState.hudMsg, 6, 11);
+        }
+
+        // Dash Ready Indicator
+        if (p.dashCooldown <= 0) {
+          offCtx.fillStyle = '#66e0ff';
+          offCtx.font = 'bold 8px Courier New';
+          offCtx.textAlign = 'left';
+          offCtx.fillText('[SPACE] JET-DASH READY', 6, VIEW_H - 6);
+        }
+
+        // Damage / Pickup Screen Flash
+        if (gameState.screenFlash.a > 0) {
+          const { r, g, b, a } = gameState.screenFlash;
+          offCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a})`;
+          offCtx.fillRect(0, 0, INTERNAL_W, VIEW_H);
+        }
+      }
+
+      // =========================================================================
+      // 12. INPUT HANDLING & UI BUTTON WIRING
+      // =========================================================================
+      let mouseDown = false;
+
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+
+        if (gameState.mode === 'playing') {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            triggerDash();
+          } else if (e.code === 'KeyE') {
+            e.preventDefault();
+            interactFront();
+          } else if (e.code === 'Digit1') {
+            gameState.player.weapon = 0;
+          } else if (e.code === 'Digit2' && gameState.player.weaponsOwned[1]) {
+            gameState.player.weapon = 1;
+          } else if (e.code === 'Digit3' && gameState.player.weaponsOwned[2]) {
+            gameState.player.weapon = 2;
+          } else if (e.code === 'Digit4' && gameState.player.weaponsOwned[3]) {
+            gameState.player.weapon = 3;
+          } else if (e.code === 'Tab' || e.code === 'KeyM') {
+            e.preventDefault();
+            gameState.showMap = !gameState.showMap;
+          } else if (e.code === 'KeyN') {
+            const on = audio.toggle();
+            document.getElementById('btn-toggle-sound').textContent = `VOX: ${on ? 'ON' : 'OFF'}`;
+          } else if (e.code === 'KeyP') {
+            pauseGame();
+          }
+
+          // DEUS Emperor's Blessing Cheat Code
+          if (e.key && e.key.length === 1) {
+            cheatBuffer = (cheatBuffer + e.key.toUpperCase()).slice(-6);
+            if (cheatBuffer.endsWith('DEUS')) {
+              const p = gameState.player;
+              p.godMode = !p.godMode;
+              p.health = 100;
+              p.armor = 200;
+              p.weaponsOwned = [true, true, true, true];
+              p.ammo.bullets = 250;
+              p.ammo.shells = 80;
+              showHudMessage(p.godMode ? 'EMPEROR PROTECTS: INVULNERABILITY & FULL ARSENAL!' : 'INVULNERABILITY DEACTIVATED');
+            }
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (gameState.mode !== 'playing') return;
+        if (e.button === 0) {
+          mouseDown = true;
+          if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+            try { canvas.requestPointerLock(); } catch (_) {}
+          }
+          fireWeapon();
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) mouseDown = false;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (gameState.mode === 'playing' && document.pointerLockElement === canvas) {
+          gameState.player.angle += e.movementX * 0.0024;
+        }
+      });
+
+      // Mobile touch bindings
+      document.querySelectorAll('[data-touch]').forEach(btn => {
+        const action = btn.getAttribute('data-touch');
+        btn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (action === 'use') interactFront();
+          else if (action === 'dash') triggerDash();
+          else if (action === 'weapon') {
+            const p = gameState.player;
+            for (let i = 1; i <= 4; i++) {
+              const next = (p.weapon + i) % 4;
+              if (p.weaponsOwned[next]) {
+                p.weapon = next;
+                break;
+              }
+            }
+          } else {
+            touchState[action] = true;
+          }
+        }, { passive: false });
+
+        btn.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          if (action in touchState) touchState[action] = false;
+        }, { passive: false });
+      });
+
+      function startGame(difficulty) {
+        gameState.difficulty = difficulty;
+        gameState.endlessMode = false;
+        audio.init();
+        audio.startMusic();
+        loadLevel(0, false);
+        gameState.mode = 'playing';
+
+        document.getElementById('title-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('intermission-screen').classList.add('hidden');
+        document.getElementById('pause-screen').classList.add('hidden');
+        document.getElementById('top-controls').classList.remove('hidden');
+
+        if (canvas.requestPointerLock) {
+          try { canvas.requestPointerLock(); } catch (_) {}
+        }
+      }
+
+      function pauseGame() {
+        if (gameState.mode !== 'playing') return;
+        gameState.mode = 'paused';
+        if (document.pointerLockElement) document.exitPointerLock();
+        document.getElementById('pause-screen').classList.remove('hidden');
+      }
+
+      function resumeGame() {
+        if (gameState.mode !== 'paused') return;
+        gameState.mode = 'playing';
+        document.getElementById('pause-screen').classList.add('hidden');
+        if (canvas.requestPointerLock) {
+          try { canvas.requestPointerLock(); } catch (_) {}
+        }
+      }
+
+      function returnToTitle() {
+        gameState.mode = 'title';
+        if (document.pointerLockElement) document.exitPointerLock();
+        renderShopUI();
+        document.getElementById('pause-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('intermission-screen').classList.add('hidden');
+        document.getElementById('top-controls').classList.add('hidden');
+        document.getElementById('title-screen').classList.remove('hidden');
+      }
+
+      // Difficulty buttons on Title Screen
+      document.querySelectorAll('#title-screen .doom-btn[data-diff]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const diff = parseInt(btn.getAttribute('data-diff'), 10);
+          startGame(diff);
+        });
+      });
+
+      document.getElementById('btn-endless-mode').addEventListener('click', () => {
+        startEndlessMode();
+      });
+
+      // Mr. Gills' Armory Shop Buttons
+      document.getElementById('btn-open-shop').addEventListener('click', () => {
+        audio.init();
+        renderShopUI();
+        document.getElementById('shop-screen').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-shop').addEventListener('click', () => {
+        renderShopUI();
+        document.getElementById('shop-screen').classList.add('hidden');
+      });
+
+      // Top bar quick controls
+      document.getElementById('btn-toggle-map').addEventListener('click', () => {
+        gameState.showMap = !gameState.showMap;
+      });
+      document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+        const on = audio.toggle();
+        document.getElementById('btn-toggle-sound').textContent = `VOX: ${on ? 'ON' : 'OFF'}`;
+      });
+      document.getElementById('btn-pause').addEventListener('click', pauseGame);
+
+      // Pause Menu buttons
+      document.getElementById('btn-resume').addEventListener('click', resumeGame);
+      document.getElementById('btn-restart-level').addEventListener('click', () => {
+        if (gameState.endlessMode) {
+          startEndlessMode();
+          return;
+        }
+        loadLevel(gameState.levelIndex, false);
+        gameState.mode = 'playing';
+        document.getElementById('pause-screen').classList.add('hidden');
+        if (canvas.requestPointerLock) {
+          try { canvas.requestPointerLock(); } catch (_) {}
+        }
+      });
+      document.getElementById('btn-quit-title').addEventListener('click', returnToTitle);
+
+      // Intermission Next Level button
+      document.getElementById('btn-next-level').addEventListener('click', () => {
+        loadLevel(gameState.levelIndex + 1, true);
+        gameState.mode = 'playing';
+        document.getElementById('intermission-screen').classList.add('hidden');
+        document.getElementById('top-controls').classList.remove('hidden');
+        if (canvas.requestPointerLock) {
+          try { canvas.requestPointerLock(); } catch (_) {}
+        }
+      });
+
+      // Game Over / End Screen buttons
+      document.getElementById('btn-retry-level').addEventListener('click', () => {
+        if (gameState.endlessMode) {
+          startEndlessMode();
+          return;
+        }
+        loadLevel(gameState.levelIndex, false);
+        gameState.mode = 'playing';
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('top-controls').classList.remove('hidden');
+        if (canvas.requestPointerLock) {
+          try { canvas.requestPointerLock(); } catch (_) {}
+        }
+      });
+      document.getElementById('btn-end-title').addEventListener('click', returnToTitle);
+
+      // =========================================================================
+      // 13. MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastTime = 0;
+
+      function gameLoop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+        lastTime = timestamp;
+
+        updateGame(dt);
+
+        if (gameState.mode !== 'title') {
+          render3DView();
+          renderWeapon();
+          renderAutomap();
+          renderOverlays();
+          renderStatusBar();
+
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(offCanvas, 0, 0, canvas.width, canvas.height);
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        generateTextures();
+        buildSprites();
+        renderShopUI();
+        loadLevel(0, false);
+        gameState.mode = 'title';
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
